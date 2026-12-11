@@ -1,7 +1,8 @@
 "use client"
 
 
-import HolidayPromotion from "@/components/HolidayPromotion"import { useState, useEffect, useMemo, useRef, useCallback, type TouchEvent } from "react"
+import HolidayPromotion from "@/components/HolidayPromotion"
+import { useState, useEffect, useMemo, useRef, useCallback, type TouchEvent } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
