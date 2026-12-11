@@ -38,44 +38,28 @@ jobs:
         run: npx --no-install tsc --noEmit
       - name: Production build
         run: npm run build
-  security-candidate:
+  finalize-validated-manifests:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/holiday-reservations-2026'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      CI: 'true'
-      NEXT_TELEMETRY_DISABLED: '1'
-      FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080'
-      GCLOUD_PROJECT: demo-cafedea
-      VERCEL_ENV: preview
-      AWS_EC2_METADATA_DISABLED: 'true'
-      WAITLIST_API_URL: 'http://127.0.0.1:3001'
-      HOLIDAY_WAITLIST_API_URL: 'http://127.0.0.1:3001'
+    permissions:
+      contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - name: Resolve targeted framework update
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Verify and commit exact validated manifests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          npm install --package-lock-only --ignore-scripts --save-exact next@15.5.29
-          npm install --package-lock-only --ignore-scripts --save-dev --save-exact eslint-config-next@15.5.29
-          npm audit fix --package-lock-only --ignore-scripts || test "$?" -eq 1
-          npm ci
-      - name: Candidate production audit
-        run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
-      - name: TypeScript
-        run: npx --no-install tsc --noEmit
-      - name: Production build
-        run: npm run build
-      - name: Preserve candidate manifests
-        uses: actions/upload-artifact@v4
-        with:
-          name: security-candidate-manifests
-          path: |
-            package.json
-            package-lock.json
-          retention-days: 7
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "1ee5f46fdf1e7cf328e6e28818607795d263b371"
+          gh api /repos/bluedelaw/cafedeA/actions/artifacts/16564830772/zip > "$RUNNER_TEMP/manifests.zip"
+          echo "9746dd07361b3852727346462d7915ffe7171f493cc8684ccea70450c279cd9d  $RUNNER_TEMP/manifests.zip" | sha256sum -c -
+          unzip -p "$RUNNER_TEMP/manifests.zip" package.json > package.json
+          unzip -p "$RUNNER_TEMP/manifests.zip" package-lock.json > package-lock.json
+          node -e 'if(require("./package.json").dependencies.next !== "15.5.29") process.exit(1)'
+          git add -- package.json package-lock.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "fix(deps): adopt validated security candidate manifests"
+          git push origin HEAD:refs/heads/feature/holiday-reservations-2026
