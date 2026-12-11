@@ -163,14 +163,14 @@ export default function Header() {
             </Link>
 
             {/* Center: Desktop Navigation Links */}
-            <nav className="pointer-events-none absolute inset-x-0 hidden lg:flex items-center justify-center gap-0.5 xl:gap-1">
+            <nav className="hidden lg:flex min-w-0 flex-1 items-center justify-center gap-0.5 xl:gap-1">
               {items.map((item) => {
                 const isActive = isCurrentPath(pathname, item.href)
                 return (
                   <Link
                     key={item.name}
                     href={item.href}
-                    className={`pointer-events-auto relative whitespace-nowrap px-2 py-2 font-medium text-sm xl:px-3 ${
+                    className={`pointer-events-auto relative whitespace-nowrap px-1.5 py-2 font-medium text-xs xl:px-3 xl:text-sm ${
                       isActive
                         ? "text-white"
                         : "text-white/75 hover:text-white"
