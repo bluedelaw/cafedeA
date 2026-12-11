@@ -4,5 +4,7 @@
       "**": false,
       "main": true
     }
-  }
+  },
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build"
 }
