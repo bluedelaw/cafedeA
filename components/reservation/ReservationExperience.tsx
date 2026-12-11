@@ -1,7 +1,8 @@
 "use client"
 
 
-import HolidayPromotion from "@/components/HolidayPromotion"import { useEffect, useMemo, useState, type FormEvent } from "react"
+import HolidayPromotion from "@/components/HolidayPromotion"
+import { useEffect, useMemo, useState, type FormEvent } from "react"
 import Link from "next/link"
 import DatePicker from "@/components/reservation/DatePicker"
 import GuestDetails from "@/components/reservation/GuestDetails"
