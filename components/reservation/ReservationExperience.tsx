@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState, type FormEvent } from "react"
+import Link from "next/link"
 import DatePicker from "@/components/reservation/DatePicker"
 import GuestDetails from "@/components/reservation/GuestDetails"
 import PartySizeSelector from "@/components/reservation/PartySizeSelector"
@@ -35,6 +36,9 @@ export default function ReservationExperience() {
   const [manageUrl, setManageUrl] = useState("")
   const [reservationStatus, setReservationStatus] = useState<"pending" | "confirmed" | "">("")
 
+  const holidayDate = ["2026-12-24","2026-12-25","2026-12-31","2027-01-01"].includes(reservationDate)
+  const holidayDinner = holidayDate && reservationTime >= "17:30"
+  const [holidayError,setHolidayError] = useState("")
   const largeParty = Number(partySize) >= 7
   const serviceDown = Boolean(slotsError)
 
@@ -42,9 +46,9 @@ export default function ReservationExperience() {
     () =>
       slots.filter(
         (slot) =>
-          slot.available && !isSlotInPast(reservationDate, slot.time) && !isSlotTooSoon(reservationDate, slot.time),
+          slot.available && (!holidayDate || slot.time < "17:30" || ["18:00","19:30","20:30"].includes(slot.time)) && !isSlotInPast(reservationDate, slot.time) && !isSlotTooSoon(reservationDate, slot.time),
       ),
-    [slots, reservationDate],
+    [slots, reservationDate, holidayDate],
   )
 
   useEffect(() => {
@@ -52,6 +56,8 @@ export default function ReservationExperience() {
     const loadSlots = async () => {
       setSlotsLoading(true)
       setSlotsError("")
+      setHolidayError("")
+      setSlots([])
       try {
         const params = new URLSearchParams({
           date: reservationDate,
@@ -62,7 +68,20 @@ export default function ReservationExperience() {
         if (!response.ok) {
           throw new Error(data.error || "Could not load available times")
         }
-        const nextSlots: SlotOption[] = data.slots || []
+        let nextSlots: SlotOption[] = data.slots || []
+        if (holidayDate) {
+          nextSlots = nextSlots.filter(slot=>slot.time < "17:30")
+          try {
+            const holidayResponse = await fetch(`/api/holiday?${params}`, {signal:controller.signal})
+            const holidayData = await holidayResponse.json()
+            if (!holidayResponse.ok) throw new Error("Holiday dinner availability is temporarily unavailable.")
+            nextSlots = [...nextSlots, ...(holidayData.seatings || [])]
+          } catch (error) {
+            if (controller.signal.aborted) return
+            setHolidayError("Holiday dinner availability is temporarily unavailable. Please call us.")
+          }
+        }
+        if (controller.signal.aborted) return
         setSlots(nextSlots)
         setReservationTime((current) =>
           current && nextSlots.some((slot) => slot.time === current && slot.available) ? current : "",
@@ -79,7 +98,7 @@ export default function ReservationExperience() {
 
     void loadSlots()
     return () => controller.abort()
-  }, [reservationDate, partySize])
+  }, [reservationDate, partySize, holidayDate])
 
   const onGuestChange = (field: "name" | "email" | "phone" | "message", value: string) => {
     if (field === "name") setName(value)
@@ -106,14 +125,15 @@ export default function ReservationExperience() {
       setFormError("Online reservations are temporarily unavailable. Please call us at (604) 276-7800.")
       return
     }
+    if (slotsLoading || !availableSlots.some(slot=>slot.time===reservationTime)) { setFormError("Please select an available time."); return }
     if (!validate()) return
 
     setIsSubmitting(true)
     try {
-      const response = await fetch("/api/contact", {
+      const response = await fetch(holidayDinner ? "/api/holiday" : "/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(holidayDinner ? {name,email,phone:phone.replace(/\D/g,""),partySize:Number(partySize),reservationDate,reservationTime,specialRequests:message,website} : {
           name,
           email,
           phone,
@@ -129,6 +149,7 @@ export default function ReservationExperience() {
       if (!response.ok) {
         throw new Error(data.error || "Could not complete the reservation.")
       }
+      if (holidayDinner && (!data.success || data.status !== "pending")) throw new Error("Unable to verify your request. Please call us before retrying.")
       setManageUrl(typeof data.manageUrl === "string" ? data.manageUrl : "")
       setReservationStatus(data.status === "pending" ? "pending" : "confirmed")
       setSubmitted(true)
@@ -253,6 +274,7 @@ export default function ReservationExperience() {
                   }}
                 />
               </div>
+              {holidayDate && <div className="mt-5 rounded border border-[#9A7420]/40 bg-white p-4 text-sm"><strong>Christmas &amp; New Year dinner · 聖誕及新年晚餐</strong><p className="mt-2">Dinner seatings: 6:00 PM, 7:30 PM and 8:30 PM. Holiday menu only; all dinner requests require staff approval.</p><Link href="/holiday" className="mt-2 inline-block underline">View holiday menu</Link>{holidayError && <p role="alert" className="mt-2 text-red-800">{holidayError}</p>}</div>}
               <div className="mt-6">
                 <p className="mb-3 text-sm text-[#302117]/70">Time</p>
                 <TimeSlotSelector
@@ -293,7 +315,7 @@ export default function ReservationExperience() {
                 disabled={submitDisabled}
                 className="mt-8 hidden h-12 items-center justify-center rounded-md bg-[#302117] px-6 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1C2029] disabled:cursor-not-allowed disabled:opacity-50 lg:inline-flex"
               >
-                {isSubmitting ? "Sending…" : largeParty ? "Send request" : "Book a table"}
+                {isSubmitting ? "Sending…" : (largeParty || holidayDinner) ? "Send request" : "Book a table"}
               </button>
             </section>
           </div>
@@ -304,7 +326,7 @@ export default function ReservationExperience() {
               date={reservationDate}
               time={reservationTime}
               name={name}
-              largeParty={largeParty}
+              largeParty={largeParty || holidayDinner}
             />
             <a href="tel:6042767800" className="mt-4 hidden text-sm text-[#302117]/70 underline underline-offset-4 lg:inline-block">
               Call us · (604) 276-7800
@@ -322,7 +344,7 @@ export default function ReservationExperience() {
                 disabled={submitDisabled}
                 className="h-12 shrink-0 rounded-md bg-[#302117] px-5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isSubmitting ? "Sending…" : largeParty ? "Send request" : "Book a table"}
+                {isSubmitting ? "Sending…" : (largeParty || holidayDinner) ? "Send request" : "Book a table"}
               </button>
             </div>
           </div>
