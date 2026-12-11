@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react"
 import Link from "next/link"
+import { useHolidayPromotion } from "@/lib/use-holiday-promotion"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { Menu, X, Instagram, Facebook, Phone, MapPin, CalendarDays, ShoppingBag } from "lucide-react"
@@ -115,6 +116,8 @@ function useClickOutside(refs: React.RefObject<HTMLElement | null>[], handler: (
 
 export default function Header() {
   const { isMenuOpen, isScrolled, pathname, toggleMenu, closeMenu } = useHeaderState()
+  const holiday = useHolidayPromotion()
+  const items = holiday ? [...navigationItems, {name: "Holiday", href: "/holiday", description: "Christmas & New Year dinner"}] : navigationItems
   const navRef = useRef<HTMLElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -161,13 +164,13 @@ export default function Header() {
 
             {/* Center: Desktop Navigation Links */}
             <nav className="pointer-events-none absolute inset-x-0 hidden lg:flex items-center justify-center gap-0.5 xl:gap-1">
-              {navigationItems.map((item) => {
+              {items.map((item) => {
                 const isActive = isCurrentPath(pathname, item.href)
                 return (
                   <Link
                     key={item.name}
                     href={item.href}
-                    className={`pointer-events-auto relative whitespace-nowrap px-2.5 py-2 font-medium text-sm xl:px-3.5 ${
+                    className={`pointer-events-auto relative whitespace-nowrap px-2 py-2 font-medium text-sm xl:px-3 ${
                       isActive
                         ? "text-white"
                         : "text-white/75 hover:text-white"
@@ -312,7 +315,7 @@ export default function Header() {
 
             {/* Navigation links list */}
             <div className="space-y-1">
-              {navigationItems.map((item) => {
+              {items.map((item) => {
                 const isActive = isCurrentPath(pathname, item.href)
                 return (
                   <Link
