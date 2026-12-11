@@ -30,6 +30,7 @@ export async function GET(request: Request) {
     }
 
     const data = await fetchWaitlistSlots(parsed.data.date, parsed.data.partySize)
+    if (["2026-12-24","2026-12-25","2026-12-31","2027-01-01"].includes(parsed.data.date)) data.slots = data.slots.filter(slot=>slot.time < "17:30")
     return NextResponse.json(data)
   } catch {
     return NextResponse.json(

@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import Image from "next/image"
+import { useEffect, useState } from "react"
 import FeaturedSpecials from "@/components/FeaturedSpecials"
 
 const plates: Array<{
@@ -65,10 +66,27 @@ const roast = [
 ]
 
 export default function Home() {
+  const [holiday,setHoliday]=useState(false)
+  useEffect(()=>{setHoliday(Date.now()<Date.parse("2027-01-02T00:00:00-08:00"))},[])
   return (
     <div className="bg-paper text-espresso">
-      <section className="mt-[var(--site-header-height)] grid min-h-[calc(100svh_-_var(--site-header-height))] grid-cols-1 lg:grid-cols-2">
-        <div className="flex flex-col justify-end px-5 pb-8 pt-5 sm:px-10 sm:pb-12 lg:px-14 lg:pb-16">
+      {holiday && (
+        <section className="mt-[var(--site-header-height)] border-b border-gold/30 bg-espresso text-paper">
+          <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-6 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <p className="font-chinese text-sm text-gold">聖誕及新年歡聚套餐</p>
+              <h2 className="mt-1 font-tempus text-3xl sm:text-4xl">Christmas &amp; New Year Feast</h2>
+              <p className="mt-2 text-sm text-paper/85">Dec 24, 25, 31 &amp; Jan 1 · Lobster Set Dinner from $32.95</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
+              <Link href="/holiday/reservation" className="inline-flex min-h-12 items-center bg-burgundy px-6 text-white hover:bg-[#a31830]">Request a table</Link>
+              <Link href="/holiday" className="inline-flex min-h-12 items-center underline underline-offset-4">View holiday menu</Link>
+            </div>
+          </div>
+        </section>
+      )}
+      <section className={`${holiday ? "" : "mt-[var(--site-header-height)]"} grid grid-cols-1 lg:grid-cols-2 ${holiday ? "lg:min-h-[32rem]" : "lg:min-h-[calc(100svh_-_var(--site-header-height))]"}`}>
+        <div className={`flex flex-col ${holiday ? "justify-center" : "justify-end"} px-5 pb-8 pt-5 sm:px-10 sm:pb-12 lg:px-14 lg:pb-16`}>
           <p className="font-chinese text-sm text-burgundy">油尖旺冰室</p>
           <h1 className="mt-1 font-tempus text-4xl leading-[0.95] sm:text-6xl lg:text-7xl">café de A</h1>
           <p className="mt-4 max-w-sm text-base leading-snug sm:mt-5 sm:text-lg">
@@ -94,7 +112,7 @@ export default function Home() {
             </Link>
           </div>
         </div>
-        <div className="relative h-[min(38vh,16.5rem)] w-full sm:h-[min(46vh,22rem)] lg:h-auto lg:min-h-[calc(100svh_-_var(--site-header-height))]">
+        <div className={`relative h-[min(38vh,16.5rem)] w-full sm:h-[min(46vh,22rem)] lg:h-auto ${holiday ? "lg:min-h-[32rem]" : "lg:min-h-[calc(100svh_-_var(--site-header-height))]"}`}>
           <Image
             src="/images/Home/cafedea.jpg"
             alt="Inside café de A, Ironwood Plaza"
