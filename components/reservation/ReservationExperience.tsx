@@ -75,6 +75,7 @@ export default function ReservationExperience() {
             const holidayResponse = await fetch(`/api/holiday?${params}`, {signal:controller.signal})
             const holidayData = await holidayResponse.json()
             if (!holidayResponse.ok) throw new Error("Holiday dinner availability is temporarily unavailable.")
+            if (holidayData.bookingClosed) setHolidayError("Online holiday dinner bookings close the day before. Please call 604-276-7800 for same-day availability.")
             nextSlots = [...nextSlots, ...(holidayData.seatings || [])]
           } catch (error) {
             if (controller.signal.aborted) return
@@ -274,7 +275,7 @@ export default function ReservationExperience() {
                   }}
                 />
               </div>
-              {holidayDate && <div className="mt-5 rounded border border-[#9A7420]/40 bg-white p-4 text-sm"><strong>Christmas &amp; New Year dinner · 聖誕及新年晚餐</strong><p className="mt-2">Dinner seatings: 6:00 PM, 7:30 PM and 8:30 PM. Holiday menu only; all dinner requests require staff approval.</p><Link href="/holiday" className="mt-2 inline-block underline">View holiday menu</Link>{holidayError && <p role="alert" className="mt-2 text-red-800">{holidayError}</p>}</div>}
+              {holidayDate && <div className="mt-5 rounded border border-[#9A7420]/40 bg-white p-4 text-sm"><strong>Christmas &amp; New Year dinner · 聖誕及新年晚餐</strong><p className="mt-2">Dinner seatings: 6:00 PM, 7:30 PM and 8:30 PM. Holiday menu only; all dinner requests require staff approval. Book online by the day before your visit.</p><Link href="/holiday" className="mt-2 inline-block underline">View holiday menu</Link>{holidayError && <p role="alert" className="mt-2 text-red-800">{holidayError}</p>}</div>}
               <div className="mt-6">
                 <p className="mb-3 text-sm text-[#302117]/70">Time</p>
                 <TimeSlotSelector
