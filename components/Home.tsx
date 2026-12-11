@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import Image from "next/image"
+import { useEffect, useState } from "react"
 import FeaturedSpecials from "@/components/FeaturedSpecials"
 
 const plates: Array<{
@@ -65,9 +66,12 @@ const roast = [
 ]
 
 export default function Home() {
+  const [holiday,setHoliday]=useState(false)
+  useEffect(()=>{setHoliday(Date.now()<Date.parse("2027-01-02T00:00:00-08:00"))},[])
   return (
     <div className="bg-paper text-espresso">
-      <section className="mt-[var(--site-header-height)] grid min-h-[calc(100svh_-_var(--site-header-height))] grid-cols-1 lg:grid-cols-2">
+      {holiday && <section className="mt-[var(--site-header-height)] bg-[#173e35] px-5 py-7 text-center text-white"><p className="text-sm">DEC 24 · 25 · 31 &amp; JAN 1</p><h2 className="my-2 text-3xl font-semibold">Christmas &amp; New Year Feast</h2><p>聖誕及新年歡聚套餐 · Lobster Set Dinner from $32.95</p><div className="mt-4 flex flex-wrap justify-center gap-3"><Link href="/holiday" className="border border-white px-5 py-3">View holiday menu</Link><Link href="/holiday/reservation" className="bg-white px-5 py-3 text-[#173e35]">Request a reservation</Link></div></section>}
+      <section className={`${holiday ? "" : "mt-[var(--site-header-height)]"} grid min-h-[calc(100svh_-_var(--site-header-height))] grid-cols-1 lg:grid-cols-2`}>
         <div className="flex flex-col justify-end px-5 pb-8 pt-5 sm:px-10 sm:pb-12 lg:px-14 lg:pb-16">
           <p className="font-chinese text-sm text-burgundy">油尖旺冰室</p>
           <h1 className="mt-1 font-tempus text-4xl leading-[0.95] sm:text-6xl lg:text-7xl">café de A</h1>
