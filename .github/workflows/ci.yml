@@ -38,3 +38,44 @@ jobs:
         run: npx --no-install tsc --noEmit
       - name: Production build
         run: npm run build
+  security-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080'
+      GCLOUD_PROJECT: demo-cafedea
+      VERCEL_ENV: preview
+      AWS_EC2_METADATA_DISABLED: 'true'
+      WAITLIST_API_URL: 'http://127.0.0.1:3001'
+      HOLIDAY_WAITLIST_API_URL: 'http://127.0.0.1:3001'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Resolve targeted framework update
+        run: |
+          npm install --package-lock-only --ignore-scripts --save-exact next@15.5.29
+          npm install --package-lock-only --ignore-scripts --save-dev --save-exact eslint-config-next@15.5.29
+          npm audit fix --package-lock-only --ignore-scripts || test "$?" -eq 1
+          npm ci
+      - name: Candidate production audit
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+      - name: TypeScript
+        run: npx --no-install tsc --noEmit
+      - name: Production build
+        run: npm run build
+      - name: Preserve candidate manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-candidate-manifests
+          path: |
+            package.json
+            package-lock.json
+          retention-days: 7
