@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useHolidayPromotion } from "@/lib/use-holiday-promotion"
 import Image from "next/image"
 import { Instagram, Facebook } from "lucide-react"
 
@@ -14,6 +15,7 @@ const links = [
 ]
 
 export default function Footer() {
+  const holiday = useHolidayPromotion()
   const currentYear = new Date().getFullYear()
 
   return (
@@ -53,7 +55,7 @@ export default function Footer() {
           <nav aria-label="Footer">
             <p className="font-tempus text-sm tracking-wide text-white">Visit</p>
             <ul className="mt-4 space-y-0 text-sm text-white/80">
-              {links.map((link) => (
+              {(holiday ? [...links, {href: "/holiday", label: "Holiday dinner"}] : links).map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} className="inline-flex min-h-11 items-center hover:text-white">
                     {link.label}

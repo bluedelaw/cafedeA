@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import Image from "next/image"
-import { useEffect, useState } from "react"
+import { useHolidayPromotion } from "@/lib/use-holiday-promotion"
 import FeaturedSpecials from "@/components/FeaturedSpecials"
 
 const plates: Array<{
@@ -66,8 +66,7 @@ const roast = [
 ]
 
 export default function Home() {
-  const [holiday,setHoliday]=useState(false)
-  useEffect(()=>{setHoliday(Date.now()<Date.parse("2027-01-02T00:00:00-08:00"))},[])
+  const holiday = useHolidayPromotion()
   return (
     <div className="bg-paper text-espresso">
       {holiday && (

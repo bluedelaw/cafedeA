@@ -1,5 +1,7 @@
 "use client"
 
+
+import HolidayPromotion from "@/components/HolidayPromotion"
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import Link from "next/link"
 import DatePicker from "@/components/reservation/DatePicker"
@@ -227,6 +229,7 @@ export default function ReservationExperience() {
             or send a request — we’ll text you.
           </p>
         </header>
+        <HolidayPromotion />
 
         <form onSubmit={handleSubmit} className="relative lg:grid lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:items-start lg:gap-8">
           <input
@@ -275,7 +278,7 @@ export default function ReservationExperience() {
                   }}
                 />
               </div>
-              {holidayDate && <div className="mt-5 rounded border border-[#9A7420]/40 bg-white p-4 text-sm"><strong>Christmas &amp; New Year dinner · 聖誕及新年晚餐</strong><p className="mt-2">Dinner seatings: 6:00 PM, 7:30 PM and 8:30 PM. Holiday menu only; all dinner requests require staff approval. Book online by the day before your visit.</p><Link href="/holiday" className="mt-2 inline-block underline">View holiday menu</Link>{holidayError && <p role="alert" className="mt-2 text-red-800">{holidayError}</p>}</div>}
+              {holidayDate && <div className="mt-5 rounded border border-[#9A7420]/40 bg-white p-4 text-sm"><strong>Christmas &amp; New Year dinner · 聖誕及新年晚餐</strong><p className="mt-2">Dinner seatings: 6:00 PM, 7:30 PM and 8:30 PM. Holiday menu only; all dinner requests require staff approval. Book online by the day before your visit.</p><Link href="/holiday" className="mt-2 inline-block underline">View holiday menu</Link><Link href="/holiday/reservation" className="ml-4 inline-block underline">Holiday dinner booking</Link>{holidayError && <p role="alert" className="mt-2 text-red-800">{holidayError}</p>}</div>}
               <div className="mt-6">
                 <p className="mb-3 text-sm text-[#302117]/70">Time</p>
                 <TimeSlotSelector

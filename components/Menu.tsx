@@ -1,5 +1,7 @@
 "use client"
 
+
+import HolidayPromotion from "@/components/HolidayPromotion"
 import { useState, useEffect, useMemo, useRef, useCallback, type TouchEvent } from "react"
 import Image from "next/image"
 import Link from "next/link"
@@ -438,6 +440,7 @@ export default function Menu() {
             Breakfast through dinner, barbecue, drinks, and what’s on the wall this week.
           </p>
         </header>
+        <HolidayPromotion />
 
         <div className="relative lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:items-start lg:gap-8">
           <aside className="lg:sticky lg:top-28">
