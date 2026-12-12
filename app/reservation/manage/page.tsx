@@ -12,7 +12,7 @@ export default function ManageReservation(){
  async function load(key:string,cancel=false){
   setBusy(true);setError("")
   try{
-   const response=await fetch("/api/guest-reservation"+(cancel?"":"?"+new URLSearchParams({token:key})),cancel?{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:key,action:"cancel"})}:{cache:"no-store"})
+   const response=await fetch("/api/guest-reservation"+(cancel?"":"?"+new URLSearchParams({token:key,view:"summary"})),cancel?{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:key,action:"cancel"})}:{cache:"no-store"})
    const data=await response.json()
    if(!response.ok||!data.reservation) throw new Error("Request failed")
    setReservation(data.reservation)
@@ -25,6 +25,15 @@ export default function ManageReservation(){
   if(key) void load(key)
   else setBusy(false)
  },[])
+ function addCalendar(){
+  if(!reservation||reservation.status!=="confirmed")return
+  const date=reservation.reservationDate.replace(/-/g,"")
+  const time=reservation.reservationTime.replace(":","")
+  if(!/^\d{8}$/.test(date)||!/^\d{4}$/.test(time))return
+  const contents=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Cafe de A//Reservation//EN","BEGIN:VEVENT","UID:"+crypto.randomUUID()+"@cafedea.ca","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,""),"DTSTART;TZID=America/Vancouver:"+date+"T"+time+"00","SUMMARY:Cafe de A reservation","LOCATION:Cafe de A\\, Richmond BC","END:VEVENT","END:VCALENDAR",""].join("\r\n")
+  const url=URL.createObjectURL(new Blob([contents],{type:"text/calendar;charset=utf-8"}))
+  const anchor=document.createElement("a");anchor.href=url;anchor.download="cafe-de-a-reservation.ics";anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+ }
  const statuses:Record<string,[string,string]>={pending:["Pending confirmation","尚未確認"],confirmed:["Confirmed","已確認"],cancelled:["Cancelled","已取消"],declined:["Declined","未能接受"],seated:["Seated","已入座"],"no-show":["No-show","未有到場"]}
  return <main className="min-h-screen bg-[#F7F0E3] px-4 pb-16 pt-28 text-[#302117]"><section className="mx-auto max-w-xl">
  <div className="flex justify-end"><button className="min-h-11 underline" onClick={()=>setZh(!zh)}>{zh?"English":"繁體中文"}</button></div>
@@ -42,6 +51,7 @@ export default function ManageReservation(){
  {[[t("Name","姓名"),reservation.name],[t("Guests","人數"),reservation.partySize],[t("Date","日期"),reservation.reservationDate],[t("Time","時間"),reservation.timeLabel||reservation.reservationTime]].map(([label,value])=><div key={label}><dt className="text-sm opacity-75">{label}</dt><dd className="font-medium">{value}</dd></div>)}
  </dl>
  {reservation.specialRequests&&<p className="whitespace-pre-wrap">{t("Notes","備註")}: {reservation.specialRequests}</p>}
+ {reservation.status==="confirmed"&&<button className="min-h-12 w-full rounded-md border border-[#302117]/30" onClick={addCalendar}>{t("Add to calendar","加入行事曆")}</button>}
  {reservation.holiday&&<a className="block underline" href="/holiday">{t("View holiday menu","查看節日餐牌")}</a>}
  {!reservation.holiday&&reservation.canChange&&<a className="block underline" href={"https://cafedeawaitlist.vercel.app/reservation?"+new URLSearchParams({token})} rel="noreferrer">{t("Modify reservation","更改訂座")}</a>}
  {reservation.canChange&&<button disabled={busy} className="min-h-12 w-full rounded-md border border-[#852638] text-[#852638] disabled:opacity-50" onClick={()=>{if(window.confirm(t("Cancel this reservation?","確定取消訂座？")))void load(token,true)}}>{t("Cancel reservation","取消訂座")}</button>}
