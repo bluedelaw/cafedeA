@@ -10,7 +10,7 @@ async function forward(request: NextRequest, method: "GET" | "PATCH") {
     if (method === "GET") {
       const token = request.nextUrl.searchParams.get("token") || ""
       if (!token || token.length > 2048) return NextResponse.json({error:"A secure reservation link is required."},{status:401,headers})
-      for (const key of ["token","date","partySize"]) {
+      for (const key of ["token","date","partySize","view"]) {
         const value = request.nextUrl.searchParams.get(key)
         if (value) url.searchParams.set(key,value)
       }
