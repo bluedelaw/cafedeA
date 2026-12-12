@@ -1,0 +1,52 @@
+"use client"
+import { useEffect, useState } from "react"
+
+type Reservation = {name:string;partySize:number;reservationDate:string;reservationTime:string;timeLabel:string;status:string;holiday?:boolean;canChange:boolean;specialRequests?:string}
+export default function ManageReservation(){
+ const [token,setToken]=useState("")
+ const [reservation,setReservation]=useState<Reservation|null>(null)
+ const [busy,setBusy]=useState(true)
+ const [error,setError]=useState("")
+ const [zh,setZh]=useState(false)
+ const t=(en:string,ch:string)=>zh?ch:en
+ async function load(key:string,cancel=false){
+  setBusy(true);setError("")
+  try{
+   const response=await fetch("/api/guest-reservation"+(cancel?"":"?"+new URLSearchParams({token:key})),cancel?{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:key,action:"cancel"})}:{cache:"no-store"})
+   const data=await response.json()
+   if(!response.ok||!data.reservation) throw new Error("Request failed")
+   setReservation(data.reservation)
+  }catch{setError("Unable to retrieve or update your reservation. Please refresh or call us.")}
+  finally{setBusy(false)}
+ }
+ useEffect(()=>{
+  const key=new URLSearchParams(window.location.search).get("token")||""
+  setToken(key)
+  if(key) void load(key)
+  else setBusy(false)
+ },[])
+ const statuses:Record<string,[string,string]>={pending:["Pending confirmation","尚未確認"],confirmed:["Confirmed","已確認"],cancelled:["Cancelled","已取消"],declined:["Declined","未能接受"],seated:["Seated","已入座"],"no-show":["No-show","未有到場"]}
+ return <main className="min-h-screen bg-[#F7F0E3] px-4 pb-16 pt-28 text-[#302117]"><section className="mx-auto max-w-xl">
+ <div className="flex justify-end"><button className="min-h-11 underline" onClick={()=>setZh(!zh)}>{zh?"English":"繁體中文"}</button></div>
+ <p className="text-sm uppercase tracking-widest text-[#852638]">Café de A</p>
+ <h1 className="mb-6 text-3xl font-semibold">{t("Your reservation","您的訂座")}</h1>
+ <div className="space-y-5 rounded-xl border border-[#302117]/20 bg-[#FFF9F0] p-6">
+ {busy&&<p role="status">{t("Loading…","處理中…")}</p>}
+ {error&&<p role="alert" className="text-red-800">{zh?"未能查閱或更新訂座，請重新整理或致電本店。":error}</p>}
+ {!token&&<p>{t("Open the secure link in your reservation message, or call us for assistance.","請使用訂座訊息內的專屬連結，或致電本店查詢。")}</p>}
+ {reservation&&<>
+ <p className="font-semibold text-[#852638]">{reservation.holiday?t("Holiday dinner","節日晚餐"):t("Table reservation","餐廳訂座")}</p>
+ <p className="text-xl font-semibold">{(statuses[reservation.status]||[reservation.status,reservation.status])[zh?1:0]}</p>
+ {reservation.status==="pending"&&<p>{t("Your table is not yet confirmed. Please wait for our confirmation.","您的訂座尚未確認，請等候本店通知。")}</p>}
+ <dl className="grid grid-cols-2 gap-4 border-y border-[#302117]/20 py-5">
+ {[[t("Name","姓名"),reservation.name],[t("Guests","人數"),reservation.partySize],[t("Date","日期"),reservation.reservationDate],[t("Time","時間"),reservation.timeLabel||reservation.reservationTime]].map(([label,value])=><div key={label}><dt className="text-sm opacity-75">{label}</dt><dd className="font-medium">{value}</dd></div>)}
+ </dl>
+ {reservation.specialRequests&&<p className="whitespace-pre-wrap">{t("Notes","備註")}: {reservation.specialRequests}</p>}
+ {reservation.holiday&&<a className="block underline" href="/holiday">{t("View holiday menu","查看節日餐牌")}</a>}
+ {!reservation.holiday&&reservation.canChange&&<a className="block underline" href={"https://cafedeawaitlist.vercel.app/reservation?"+new URLSearchParams({token})} rel="noreferrer">{t("Modify reservation","更改訂座")}</a>}
+ {reservation.canChange&&<button disabled={busy} className="min-h-12 w-full rounded-md border border-[#852638] text-[#852638] disabled:opacity-50" onClick={()=>{if(window.confirm(t("Cancel this reservation?","確定取消訂座？")))void load(token,true)}}>{t("Cancel reservation","取消訂座")}</button>}
+ </>}
+ {token&&<button disabled={busy} className="min-h-12 w-full rounded-md bg-[#302117] text-white disabled:opacity-50" onClick={()=>void load(token)}>{t("Refresh status","更新訂座狀態")}</button>}
+ <p className="text-sm">{t("Need assistance?","如需協助，請致電")} <a className="underline" href="tel:+16042767800">604-276-7800</a></p>
+ </div></section></main>
+}
