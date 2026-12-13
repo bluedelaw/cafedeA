@@ -1,12 +1,19 @@
 "use client"
 import { useEffect, useState } from "react"
 
-type Reservation = {name:string;partySize:number;reservationDate:string;reservationTime:string;timeLabel:string;status:string;holiday?:boolean;canChange:boolean;specialRequests?:string}
+type Reservation = {name:string;partySize:number;reservationDate:string;reservationTime:string;timeLabel:string;status:string;holiday?:boolean;canChange:boolean;canReschedule?:boolean;specialRequests?:string}
 export default function ManageReservation(){
  const [token,setToken]=useState("")
  const [reservation,setReservation]=useState<Reservation|null>(null)
  const [busy,setBusy]=useState(true)
  const [error,setError]=useState("")
+ const [editing,setEditing]=useState(false)
+ const [date,setDate]=useState("")
+ const [size,setSize]=useState(2)
+ const [time,setTime]=useState("")
+ const [notes,setNotes]=useState("")
+ const [slots,setSlots]=useState<{time:string;label:string;available:boolean}[]>([])
+ const [checked,setChecked]=useState(false)
  const [zh,setZh]=useState(false)
  const t=(en:string,ch:string)=>zh?ch:en
  async function load(key:string,cancel=false){
@@ -25,6 +32,26 @@ export default function ManageReservation(){
   if(key) void load(key)
   else setBusy(false)
  },[])
+ async function checkSlots(){
+  setBusy(true);setError("");setChecked(false)
+  try{
+   const response=await fetch("/api/guest-reservation?"+new URLSearchParams({token,date,partySize:String(size)}),{cache:"no-store"})
+   const data=await response.json()
+   if(!response.ok||!Array.isArray(data.slots))throw Error()
+   setSlots(data.slots);setChecked(true)
+  }catch{setError("Unable to check availability. Please try again.")}
+  finally{setBusy(false)}
+ }
+ async function save(){
+  setBusy(true);setError("")
+  try{
+   const response=await fetch("/api/guest-reservation",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,action:"update",reservationDate:date,reservationTime:time,partySize:size,specialRequests:notes})})
+   const data=await response.json()
+   if(!response.ok||!data.reservation)throw Error(typeof data.error==="string"?data.error:"Unable to save changes.")
+   setReservation(data.reservation);setEditing(false)
+  }catch(e){setError(e instanceof Error?e.message:"Unable to save changes.")}
+  finally{setBusy(false)}
+ }
  function addCalendar(){
   if(!reservation||reservation.status!=="confirmed")return
   const date=reservation.reservationDate.replace(/-/g,"")
@@ -53,10 +80,21 @@ export default function ManageReservation(){
  {reservation.specialRequests&&<p className="whitespace-pre-wrap">{t("Notes","備註")}: {reservation.specialRequests}</p>}
  {reservation.status==="confirmed"&&<button className="min-h-12 w-full rounded-md border border-[#302117]/30" onClick={addCalendar}>{t("Add to calendar","加入行事曆")}</button>}
  {reservation.holiday&&<a className="block underline" href="/holiday">{t("View holiday menu","查看節日餐牌")}</a>}
- {!reservation.holiday&&reservation.canChange&&<a className="block underline" href={"https://cafedeawaitlist.vercel.app/reservation?"+new URLSearchParams({token})} rel="noreferrer">{t("Modify reservation","更改訂座")}</a>}
- {reservation.canChange&&<button disabled={busy} className="min-h-12 w-full rounded-md border border-[#852638] text-[#852638] disabled:opacity-50" onClick={()=>{if(window.confirm(t("Cancel this reservation?","確定取消訂座？")))void load(token,true)}}>{t("Cancel reservation","取消訂座")}</button>}
+ {!reservation.holiday&&reservation.canChange&&!editing&&<button disabled={busy} className="min-h-12 w-full rounded-md border" onClick={()=>{setDate(reservation.reservationDate);setSize(reservation.partySize);setTime(reservation.reservationTime);setNotes(reservation.specialRequests||"");setChecked(false);setSlots([]);setEditing(true)}}>{t("Modify reservation","更改訂座")}</button>}
+ {editing&&!reservation.holiday&&reservation.canChange&&<fieldset disabled={busy} className="space-y-4 border-t pt-4">
+ {reservation.canReschedule&&<>
+ <label className="block">{t("Date","日期")}<input type="date" value={date} onChange={e=>{setDate(e.target.value);setChecked(false)}} className="block min-h-12 w-full rounded border bg-white p-2"/></label>
+ <label className="block">{t("Guests","人數")}<input type="number" min={1} max={12} value={size} onChange={e=>{setSize(Number(e.target.value));setChecked(false)}} className="block min-h-12 w-full rounded border bg-white p-2"/></label>
+ <button disabled={!date||!Number.isInteger(size)||size<1||size>12} className="min-h-12 w-full rounded border" onClick={()=>void checkSlots()}>{t("Check available times","查詢可訂座時間")}</button>
+ {checked&&<label className="block">{t("Time","時間")}<select value={time} onChange={e=>setTime(e.target.value)} className="block min-h-12 w-full rounded border bg-white p-2"><option value="">{t("Select a time","選擇時間")}</option>{slots.filter(s=>s.available).map(s=><option key={s.time} value={s.time}>{s.label}</option>)}</select></label>}
  </>}
- {token&&<button disabled={busy} className="min-h-12 w-full rounded-md bg-[#302117] text-white disabled:opacity-50" onClick={()=>void load(token)}>{t("Refresh status","更新訂座狀態")}</button>}
+ <label className="block">{t("Notes","備註")}<textarea maxLength={500} value={notes} onChange={e=>setNotes(e.target.value)} className="block w-full rounded border bg-white p-2"/></label>
+ <button disabled={Boolean(reservation.canReschedule&&(date!==reservation.reservationDate||size!==reservation.partySize||time!==reservation.reservationTime)&&(!checked||!slots.some(s=>s.available&&s.time===time)))} className="min-h-12 w-full rounded bg-[#302117] text-white disabled:opacity-50" onClick={()=>void save()}>{t("Save changes","儲存更改")}</button>
+ <button className="min-h-11 underline" onClick={()=>setEditing(false)}>{t("Discard changes","放棄更改")}</button>
+ </fieldset>}
+ {reservation.canChange&&!editing&&<button disabled={busy} className="min-h-12 w-full rounded-md border border-[#852638] text-[#852638] disabled:opacity-50" onClick={()=>{if(window.confirm(t("Cancel this reservation?","確定取消訂座？")))void load(token,true)}}>{t("Cancel reservation","取消訂座")}</button>}
+ </>}
+ {token&&!editing&&<button disabled={busy} className="min-h-12 w-full rounded-md bg-[#302117] text-white disabled:opacity-50" onClick={()=>void load(token)}>{t("Refresh status","更新訂座狀態")}</button>}
  <p className="text-sm">{t("Need assistance?","如需協助，請致電")} <a className="underline" href="tel:+16042767800">604-276-7800</a></p>
  </div></section></main>
 }
