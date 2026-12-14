@@ -117,6 +117,7 @@ export async function POST(request: Request) {
         reservationTime,
         specialRequests: reservation.data.message,
         website: inquiry.website,
+        backendEmail: true,
       })
 
       if (!booked.ok) {
@@ -128,6 +129,9 @@ export async function POST(request: Request) {
       reservationId = String(booked.data.id || "")
       manageUrl = safeManageUrl(String(booked.data.manageUrl || ""))
       reservationStatus = booked.data.status === "pending" ? "pending" : "confirmed"
+      if (booked.data.emailHandled === true) {
+        return NextResponse.json({success:true,booked:true,id:reservationId,manageUrl,status:reservationStatus})
+      }
     } else if (inquiry.message.trim().length < 10) {
       return NextResponse.json({ error: "Message must be between 10 and 5000 characters." }, { status: 400 })
     }
