@@ -85,7 +85,7 @@ export default function ManageReservation(){
  {busy&&<p role="status">{t("Loading…","處理中…")}</p>}
  {error&&<p role="alert" className="text-red-800">{zh?"未能查閱或更新訂座，請重新整理或致電本店。":error}</p>}
  {!token&&<p>{t("Open the secure link in your reservation message, or call us for assistance.","請使用訂座訊息內的專屬連結，或致電本店查詢。")}</p>}
- {!token&&!recovery&&<button disabled={busy} className="min-h-12 w-full rounded-md bg-[#302117] text-white" onClick={()=>setRecovery(true)}>{t("Find my reservation","尋回訂座")}</button>}
+ {!busy&&!reservation&&!recovery&&<button disabled={busy} className="min-h-12 w-full rounded-md bg-[#302117] text-white" onClick={()=>{setToken("");setError("");setRecovery(true);window.history.replaceState(null,"",window.location.pathname)}}>{t("Find my reservation","尋回訂座")}</button>}
  {!token&&recovery&&(recoverySent?<p role="status">{t("If your details match an active reservation, a secure link will be sent to your email. Please check your junk folder too.","如資料與有效訂座相符，我們會將專屬連結發送至您的電郵。請同時查看垃圾郵件。")}</p>:<form className="space-y-4" onSubmit={e=>{e.preventDefault();void recover()}}>
  <p>{t("Enter the details used when booking.","請輸入訂座時所用的資料。")}</p>
  <label className="block">{t("Email","電郵")}<input required type="email" autoComplete="email" maxLength={120} value={email} onChange={e=>setEmail(e.target.value)} className="block min-h-12 w-full rounded border bg-white p-2"/></label>
@@ -93,6 +93,7 @@ export default function ManageReservation(){
  <label className="block">{t("Reservation date","訂座日期")}<input required type="date" value={recoveryDate} onChange={e=>setRecoveryDate(e.target.value)} className="block min-h-12 w-full rounded border bg-white p-2"/></label>
  <div className="hidden" aria-hidden="true"><input tabIndex={-1} autoComplete="off" value={website} onChange={e=>setWebsite(e.target.value)}/></div>
  <button disabled={busy||phone.replace(/\D/g,"").length!==10} className="min-h-12 w-full rounded bg-[#302117] text-white disabled:opacity-50" type="submit">{t("Email me a secure link","發送專屬連結至電郵")}</button>
+ <button type="button" disabled={busy} className="min-h-11 underline" onClick={()=>{setRecovery(false);setError("")}}>{t("Back","返回")}</button>
  </form>)}
  {reservation&&<>
  <p className="font-semibold text-[#852638]">{reservation.holiday?t("Holiday dinner","節日晚餐"):t("Table reservation","餐廳訂座")}</p>
