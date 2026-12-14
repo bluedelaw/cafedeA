@@ -46,6 +46,7 @@ export async function createWaitlistReservation(payload: {
   reservationTime: string
   specialRequests?: string
   website?: string
+  backendEmail?: boolean
 }) {
   const { response, data } = await waitlistFetch("/api/public-reservations", {
     method: "POST",
