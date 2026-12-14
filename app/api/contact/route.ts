@@ -23,6 +23,7 @@ function safeManageUrl(value: string) {
   try {
     const url = new URL(value)
     if (url.protocol !== "https:") return ""
+    if (url.hostname === "www.cafedea.ca" && url.pathname === "/reservation/manage") return url.toString()
     if (url.hostname !== WAITLIST_HOST && !url.hostname.endsWith(`.${WAITLIST_HOST}`)) return ""
     return url.toString()
   } catch {
