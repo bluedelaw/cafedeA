@@ -9,6 +9,14 @@ export default function ManageReservation(){
  const [error,setError]=useState("")
  const [recovery,setRecovery]=useState(false)
  const [recoverySent,setRecoverySent]=useState(false)
+ const [retryAt,setRetryAt]=useState(0)
+ const [secondsLeft,setSecondsLeft]=useState(0)
+ useEffect(()=>{
+  if(!retryAt)return
+  const tick=()=>setSecondsLeft(Math.max(0,Math.ceil((retryAt-Date.now())/1000)))
+  tick();const timer=window.setInterval(tick,1000)
+  return ()=>window.clearInterval(timer)
+ },[retryAt])
  const [email,setEmail]=useState("")
  const [phone,setPhone]=useState("")
  const [recoveryDate,setRecoveryDate]=useState("")
@@ -39,11 +47,12 @@ export default function ManageReservation(){
   else setBusy(false)
  },[])
  async function recover(){
+  if(busy||Date.now()<retryAt)return
   setBusy(true);setError("")
   try{
    const response=await fetch("/api/reservation-recovery",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,phone:phone.replace(/\D/g,""),date:recoveryDate,website})})
    if(!response.ok)throw Error(response.status===429?"Too many requests. Please try again later.":"Unable to request a link. Please try again or call us.")
-   setRecoverySent(true)
+   setRetryAt(Date.now()+60000);setSecondsLeft(60);setRecoverySent(true)
   }catch(e){setError(e instanceof Error?e.message:"Unable to request a link.")}
   finally{setBusy(false)}
  }
@@ -86,13 +95,13 @@ export default function ManageReservation(){
  {error&&<p role="alert" className="text-red-800">{zh?"未能查閱或更新訂座，請重新整理或致電本店。":error}</p>}
  {!token&&<p>{t("Open the secure link in your reservation message, or call us for assistance.","請使用訂座訊息內的專屬連結，或致電本店查詢。")}</p>}
  {!busy&&!reservation&&!recovery&&<button disabled={busy} className="min-h-12 w-full rounded-md bg-[#302117] text-white" onClick={()=>{setToken("");setError("");setRecovery(true);window.history.replaceState(null,"",window.location.pathname)}}>{t("Find my reservation","尋回訂座")}</button>}
- {!token&&recovery&&(recoverySent?<p role="status">{t("If your details match an active reservation, a secure link will be sent to your email. Please check your junk folder too.","如資料與有效訂座相符，我們會將專屬連結發送至您的電郵。請同時查看垃圾郵件。")}</p>:<form className="space-y-4" onSubmit={e=>{e.preventDefault();void recover()}}>
+ {!token&&recovery&&(recoverySent?<div className="space-y-4"><p role="status">{t("If your details match an active reservation, a secure link will be sent to your email. Delivery may take a few minutes. Please check your junk folder too.","如資料與有效訂座相符，我們會將專屬連結發送至您的電郵。收件或需數分鐘，請同時查看垃圾郵件。")}</p><button disabled={busy||secondsLeft>0} className="min-h-12 w-full rounded border disabled:opacity-50" onClick={()=>void recover()}>{secondsLeft>0?t(`Resend in ${secondsLeft}s`,`${secondsLeft} 秒後可重新發送`):t("Resend secure link","重新發送專屬連結")}</button><button disabled={busy||secondsLeft>0} className="min-h-11 underline disabled:opacity-50" onClick={()=>{setRecoverySent(false);setError("")}}>{t("Change details","更改資料")}</button></div>:<form className="space-y-4" onSubmit={e=>{e.preventDefault();void recover()}}>
  <p>{t("Enter the details used when booking.","請輸入訂座時所用的資料。")}</p>
  <label className="block">{t("Email","電郵")}<input required type="email" autoComplete="email" maxLength={120} value={email} onChange={e=>setEmail(e.target.value)} className="block min-h-12 w-full rounded border bg-white p-2"/></label>
  <label className="block">{t("Phone number","電話號碼")}<input required type="tel" autoComplete="tel-national" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} className="block min-h-12 w-full rounded border bg-white p-2"/></label>
  <label className="block">{t("Reservation date","訂座日期")}<input required type="date" value={recoveryDate} onChange={e=>setRecoveryDate(e.target.value)} className="block min-h-12 w-full rounded border bg-white p-2"/></label>
  <div className="hidden" aria-hidden="true"><input tabIndex={-1} autoComplete="off" value={website} onChange={e=>setWebsite(e.target.value)}/></div>
- <button disabled={busy||phone.replace(/\D/g,"").length!==10} className="min-h-12 w-full rounded bg-[#302117] text-white disabled:opacity-50" type="submit">{t("Email me a secure link","發送專屬連結至電郵")}</button>
+ <button disabled={busy||secondsLeft>0||phone.replace(/\D/g,"").length!==10} className="min-h-12 w-full rounded bg-[#302117] text-white disabled:opacity-50" type="submit">{t("Email me a secure link","發送專屬連結至電郵")}</button>
  <button type="button" disabled={busy} className="min-h-11 underline" onClick={()=>{setRecovery(false);setError("")}}>{t("Back","返回")}</button>
  </form>)}
  {reservation&&<>
