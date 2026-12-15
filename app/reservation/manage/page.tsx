@@ -7,12 +7,6 @@ export default function ManageReservation(){
  const [reservation,setReservation]=useState<Reservation|null>(null)
  const [busy,setBusy]=useState(true)
  const [error,setError]=useState("")
- const [recovery,setRecovery]=useState(false)
- const [recoverySent,setRecoverySent]=useState(false)
- const [email,setEmail]=useState("")
- const [phone,setPhone]=useState("")
- const [recoveryDate,setRecoveryDate]=useState("")
- const [website,setWebsite]=useState("")
  const [editing,setEditing]=useState(false)
  const [date,setDate]=useState("")
  const [size,setSize]=useState(2)
@@ -38,15 +32,6 @@ export default function ManageReservation(){
   if(key) void load(key)
   else setBusy(false)
  },[])
- async function recover(){
-  setBusy(true);setError("")
-  try{
-   const response=await fetch("/api/reservation-recovery",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,phone:phone.replace(/\D/g,""),date:recoveryDate,website})})
-   if(!response.ok)throw Error(response.status===429?"Too many requests. Please try again later.":"Unable to request a link. Please try again or call us.")
-   setRecoverySent(true)
-  }catch(e){setError(e instanceof Error?e.message:"Unable to request a link.")}
-  finally{setBusy(false)}
- }
  async function checkSlots(){
   setBusy(true);setError("");setChecked(false)
   try{
@@ -85,16 +70,7 @@ export default function ManageReservation(){
  {busy&&<p role="status">{t("Loading…","處理中…")}</p>}
  {error&&<p role="alert" className="text-red-800">{zh?"未能查閱或更新訂座，請重新整理或致電本店。":error}</p>}
  {!token&&<p>{t("Open the secure link in your reservation message, or call us for assistance.","請使用訂座訊息內的專屬連結，或致電本店查詢。")}</p>}
- {!busy&&!reservation&&!recovery&&<button disabled={busy} className="min-h-12 w-full rounded-md bg-[#302117] text-white" onClick={()=>{setToken("");setError("");setRecovery(true);window.history.replaceState(null,"",window.location.pathname)}}>{t("Find my reservation","尋回訂座")}</button>}
- {!token&&recovery&&(recoverySent?<p role="status">{t("If your details match an active reservation, a secure link will be sent to your email. Please check your junk folder too.","如資料與有效訂座相符，我們會將專屬連結發送至您的電郵。請同時查看垃圾郵件。")}</p>:<form className="space-y-4" onSubmit={e=>{e.preventDefault();void recover()}}>
- <p>{t("Enter the details used when booking.","請輸入訂座時所用的資料。")}</p>
- <label className="block">{t("Email","電郵")}<input required type="email" autoComplete="email" maxLength={120} value={email} onChange={e=>setEmail(e.target.value)} className="block min-h-12 w-full rounded border bg-white p-2"/></label>
- <label className="block">{t("Phone number","電話號碼")}<input required type="tel" autoComplete="tel-national" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} className="block min-h-12 w-full rounded border bg-white p-2"/></label>
- <label className="block">{t("Reservation date","訂座日期")}<input required type="date" value={recoveryDate} onChange={e=>setRecoveryDate(e.target.value)} className="block min-h-12 w-full rounded border bg-white p-2"/></label>
- <div className="hidden" aria-hidden="true"><input tabIndex={-1} autoComplete="off" value={website} onChange={e=>setWebsite(e.target.value)}/></div>
- <button disabled={busy||phone.replace(/\D/g,"").length!==10} className="min-h-12 w-full rounded bg-[#302117] text-white disabled:opacity-50" type="submit">{t("Email me a secure link","發送專屬連結至電郵")}</button>
- <button type="button" disabled={busy} className="min-h-11 underline" onClick={()=>{setRecovery(false);setError("")}}>{t("Back","返回")}</button>
- </form>)}
+ {!busy&&!reservation&&<p>{t("Lost your link? Check your reservation SMS or email, or call us for assistance.","找不到專屬連結？請查看訂座短訊或電郵，或致電本店查詢。")}</p>}
  {reservation&&<>
  <p className="font-semibold text-[#852638]">{reservation.holiday?t("Holiday dinner","節日晚餐"):t("Table reservation","餐廳訂座")}</p>
  <p className="text-xl font-semibold">{(statuses[reservation.status]||[reservation.status,reservation.status])[zh?1:0]}</p>
