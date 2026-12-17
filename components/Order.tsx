@@ -32,8 +32,7 @@ export default function Order() {
           <p className="text-sm font-medium text-[#9A7420]">café de A · Ironwood Plaza</p>
           <h1 className="mt-2 font-tempus text-4xl leading-tight sm:text-5xl">Order</h1>
           <p className="mt-4 text-[15px] leading-relaxed text-[#302117]/75">
-            Pickup at the kitchen, delivery on the apps, or join the waitlist before you arrive. Open daily 8:00 AM –
-            10:00 PM.
+            Order pickup directly or choose a delivery provider. Restaurant hours: 8:00 AM–10:00 PM daily. Online ordering hours and preparation times are shown by the ordering provider.
           </p>
         </header>
 
@@ -41,7 +40,7 @@ export default function Order() {
           <div className="overflow-hidden rounded-md border border-[#302117]/12 bg-[#FFF9F0]">
             <section className="border-b border-[#302117]/10 px-5 py-8 sm:px-8">
               <h2 className="font-tempus text-2xl">Pickup</h2>
-              <p className="mt-1 text-sm text-[#302117]/60">From the kitchen. No extra app fees. Free parking in the plaza.</p>
+              <p className="mt-1 text-sm text-[#302117]/60">Order for pickup at Ironwood Plaza. Check current availability and pickup time on the ordering site.</p>
               <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
                 <a href={pickupUrl} target="_blank" rel="noopener noreferrer" className={buttonPrimary}>
                   Start pickup order
@@ -60,46 +59,19 @@ export default function Order() {
                   <li key={opt.name}>
                     <a href={opt.url} target="_blank" rel="noopener noreferrer" className={buttonOutline}>
                       <span>{opt.name}</span>
-                      <span className="text-sm font-normal text-[#302117]/45">Open</span>
+                      <span className="text-sm font-normal text-[#302117]/45">Order</span>
                     </a>
                   </li>
                 ))}
               </ul>
             </section>
 
-            <section className="px-5 py-8 sm:px-8">
-              <h2 className="font-tempus text-2xl">Waitlist</h2>
-              <p className="mt-1 text-sm text-[#302117]/60">Join the queue before you arrive. We’ll text when the table is ready.</p>
-              <Link
-                href="/waitlist"
-                className="mt-6 inline-flex h-12 items-center justify-center rounded-md border border-[#302117] px-5 text-sm font-medium text-[#302117] transition-colors duration-150 hover:bg-[#302117] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D5A52F] focus-visible:ring-offset-2 motion-reduce:transition-none"
-              >
-                Join waitlist
-              </Link>
-            </section>
           </div>
 
           <div className="mt-6 lg:sticky lg:top-28 lg:mt-0">
             <aside className="rounded-md border border-[#302117]/15 bg-[#FFF9F0] p-5">
-              <h2 className="font-tempus text-2xl">Your order</h2>
-              <dl className="mt-4 space-y-3 text-sm">
-                <div className="flex items-baseline justify-between gap-4 border-b border-[#302117]/10 pb-2">
-                  <dt className="text-[#302117]/55">Pickup</dt>
-                  <dd className="text-right font-medium">15–20 min</dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-4 border-b border-[#302117]/10 pb-2">
-                  <dt className="text-[#302117]/55">Delivery</dt>
-                  <dd className="text-right font-medium">On the apps</dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-4 border-b border-[#302117]/10 pb-2">
-                  <dt className="text-[#302117]/55">Waitlist</dt>
-                  <dd className="text-right font-medium">We’ll text</dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-4 pb-1">
-                  <dt className="text-[#302117]/55">Hours</dt>
-                  <dd className="text-right font-medium">8:00 AM – 10:00 PM</dd>
-                </div>
-              </dl>
+              <h2 className="font-tempus text-2xl">Pickup location</h2>
+              <p className="mt-3 text-sm text-espresso/80">Free parking in the plaza. Restaurant hours: 8 AM–10 PM daily.</p>
               <p className="mt-4 text-sm leading-relaxed text-[#302117]/70">#3050-11666 Steveston Hwy · Ironwood Plaza</p>
               <a href={pickupUrl} target="_blank" rel="noopener noreferrer" className={`${buttonPrimary} mt-5 hidden w-full lg:inline-flex`}>
                 Start pickup order
@@ -114,7 +86,7 @@ export default function Order() {
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#302117]/10 bg-[#FFF9F0]/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
-          <p className="min-w-0 flex-1 truncate text-sm text-[#302117]/75">Pickup · about 15–20 minutes</p>
+          <p className="min-w-0 flex-1 truncate text-sm text-[#302117]/75">Pickup at Ironwood Plaza</p>
           <a href={pickupUrl} target="_blank" rel="noopener noreferrer" className={`${buttonPrimary} shrink-0`}>
             Start pickup
           </a>

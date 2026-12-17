@@ -8,7 +8,7 @@ export const metadata = pageMetadata({
   path: "/menu",
   title: "Menu | café de A",
   description:
-    "Breakfast, lunch, afternoon tea, dinner, and barbecue at café de A in Richmond.",
+    "Browse the bilingual café de A Richmond menu with dish prices: breakfast, lunch sets, afternoon tea, dinner, Cantonese BBQ, drinks and specials.",
 })
 
 const breadcrumbSchema = {
