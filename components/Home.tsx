@@ -71,15 +71,15 @@ export default function Home() {
     <div className="bg-paper text-espresso">
       {holiday && (
         <section className="mt-[var(--site-header-height)] border-b border-gold/30 bg-espresso text-paper">
-          <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-6 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
+          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-3 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="font-chinese text-sm text-gold">聖誕及新年歡聚套餐</p>
-              <h2 className="mt-1 font-tempus text-3xl sm:text-4xl">Christmas &amp; New Year Feast</h2>
-              <p className="mt-2 text-sm text-paper/85">Dec 24, 25, 31 &amp; Jan 1 · Lobster Set Dinner from $32.95</p>
+              <h2 className="mt-1 font-tempus text-xl sm:text-3xl">Christmas &amp; New Year Feast</h2>
+              <p className="mt-1 text-sm text-paper/90">Dec 24, 25, 31 &amp; Jan 1 · Lobster Set Dinner from $32.95</p>
             </div>
             <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
-              <Link href="/holiday/reservation" className="inline-flex min-h-12 items-center bg-burgundy px-6 text-white hover:bg-[#a31830]">Request a table</Link>
-              <Link href="/holiday" className="inline-flex min-h-12 items-center underline underline-offset-4">View holiday menu</Link>
+              <Link href="/holiday/reservation" className="inline-flex min-h-11 items-center bg-burgundy px-4 text-white hover:bg-[#a31830]">Request a table</Link>
+              <Link href="/holiday" className="inline-flex min-h-11 items-center underline underline-offset-4">View holiday menu</Link>
             </div>
           </div>
         </section>
@@ -92,6 +92,7 @@ export default function Home() {
             Hong Kong café in Ironwood Plaza.
             <br />
             8:00 AM – 10:00 PM, every day.
+            <br /><a className="underline underline-offset-4" href="tel:6042767800">(604) 276-7800</a> · <Link href="/location" className="underline underline-offset-4">Directions</Link>
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 text-sm font-semibold sm:mt-8 sm:gap-x-6">
             <Link
@@ -129,7 +130,7 @@ export default function Home() {
           {plates.map((plate, index) => (
             <Link
               key={plate.name}
-              href={plate.href}
+              href={`/menu?q=${encodeURIComponent(plate.zh)}`}
               className="group relative aspect-[4/3] overflow-hidden"
             >
               <Image

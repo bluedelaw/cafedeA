@@ -1,7 +1,6 @@
 "use client"
 
 
-import HolidayPromotion from "@/components/HolidayPromotion"
 import { useState, useEffect, useMemo, useRef, useCallback, type TouchEvent } from "react"
 import Image from "next/image"
 import Link from "next/link"
@@ -9,6 +8,10 @@ import { useSearchParams } from "next/navigation"
 import { featuredSpecials, type FeaturedSpecial } from "@/lib/specials"
 import menuJson from "@/public/menu.json"
 import { Search, X, ChevronLeft, ChevronRight } from "lucide-react"
+import { restaurantClock } from "@/lib/restaurant-clock"
+import { menuMatches, suggestedCategory } from "@/lib/menu-search"
+import { useHolidayPromotion } from "@/lib/use-holiday-promotion"
+import { track } from "@vercel/analytics"
 
 interface MenuItem {
   id?: string | number
@@ -151,11 +154,11 @@ const scannedSections: ScannedSection[] = [
 ]
 
 const categoryNavItems = [
-  { id: "breakfast", label: "Breakfast", chinese: "早餐", time: "8:00–11:00" },
-  { id: "lunch", label: "Lunch", chinese: "午餐", time: "11:00–2:30" },
-  { id: "lunch-combo", label: "Lunch special", chinese: "午餐套餐", time: "11:00–5:00" },
-  { id: "afternoon-tea", label: "Afternoon tea", chinese: "下午茶", time: "2:30–5:30" },
-  { id: "dinner", label: "Dinner", chinese: "晚餐", time: "5:30–close" },
+  { id: "breakfast", label: "Breakfast", chinese: "早餐", time: "8–11 AM" },
+  { id: "lunch", label: "Lunch", chinese: "午餐", time: "11 AM–2:30 PM" },
+  { id: "lunch-combo", label: "Lunch special", chinese: "午餐套餐", time: "11 AM–5 PM" },
+  { id: "afternoon-tea", label: "Afternoon tea", chinese: "下午茶", time: "2:30–5:30 PM" },
+  { id: "dinner", label: "Dinner", chinese: "晚餐", time: "5:30 PM–close" },
   { id: "bbq", label: "BBQ", chinese: "燒味", time: "All day" },
   { id: "drinks", label: "Drinks", chinese: "飲品", time: "All day" },
   { id: "specials", label: "Specials", chinese: "推介", time: "Posted" },
@@ -171,14 +174,6 @@ function resolveCategoryFromParam(sectionParam: string | null): string {
       c.id.toLowerCase().replace(/-/g, " ") === normalized.replace(/-/g, " ")
   )
   return match?.id ?? "breakfast"
-}
-
-function chipClass(active: boolean) {
-  return `inline-flex h-11 items-center justify-center rounded-md border px-3 text-[13px] font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D5A52F] focus-visible:ring-offset-2 ${
-    active
-      ? "border-[#302117] bg-[#302117] text-white"
-      : "border-[#302117]/20 bg-[#FFF9F0] text-[#302117] hover:border-[#302117]"
-  }`
 }
 
 function extraPrice(item: MenuItem) {
@@ -198,34 +193,34 @@ function DishRow({ item }: { item: MenuItem }) {
     <div className="break-inside-avoid border-b border-[#302117]/10 py-3 lg:py-2.5">
       <div className="flex items-baseline gap-4">
         <div className="min-w-0 flex-1">
-          <p className="font-chinese text-[15px] leading-snug text-[#302117]">
-            {item.id ? <span className="mr-1.5 text-[#9A7420]">{item.id}</span> : null}
+          <p lang={zh ? "zh-Hant" : undefined} className="font-chinese text-base leading-snug text-[#302117]">
+            {item.id ? <span className="mr-1.5 text-[#70520F]">{item.id}</span> : null}
             {zh || en}
           </p>
-          {zh && en ? <p className="mt-0.5 text-[13px] leading-snug text-[#302117]/55">{en}</p> : null}
+          {zh && en ? <p className="mt-0.5 text-base leading-snug text-[#302117]/80">{en}</p> : null}
         </div>
         {hasHalfWhole ? (
-          <div className="shrink-0 text-right font-tempus text-[15px] tabular-nums leading-snug text-[#302117]">
+          <div className="shrink-0 text-right font-tempus text-base font-semibold tabular-nums leading-snug text-[#302117]">
             {item.halfPrice ? (
               <p>
-                <span className="mr-1.5 font-sans text-[11px] text-[#302117]/50">Half</span>
+                <span className="mr-1.5 font-sans text-sm text-[#302117]/80">Half</span>
                 {item.halfPrice}
               </p>
             ) : null}
             {item.wholePrice ? (
               <p className={item.halfPrice ? "mt-0.5" : undefined}>
-                <span className="mr-1.5 font-sans text-[11px] text-[#302117]/50">Whole</span>
+                <span className="mr-1.5 font-sans text-sm text-[#302117]/80">Whole</span>
                 {item.wholePrice}
               </p>
             ) : null}
           </div>
         ) : item.price ? (
-          <span className="shrink-0 font-tempus text-[15px] tabular-nums text-[#302117]">{item.price}</span>
+          <span className="shrink-0 font-tempus text-base font-semibold tabular-nums text-[#302117]">{item.price}</span>
         ) : null}
       </div>
-      {extras ? <p className="mt-1 text-xs text-[#302117]/55">{extras}</p> : null}
+      {extras ? <p className="mt-1 text-sm text-[#302117]/80">{extras}</p> : null}
       {item.description ? (
-        <p className="mt-1 text-xs leading-relaxed text-[#302117]/55 whitespace-pre-line">{item.description}</p>
+        <p className="mt-1 text-sm leading-relaxed text-[#302117]/80 whitespace-pre-line">{item.description}</p>
       ) : null}
     </div>
   )
@@ -239,11 +234,11 @@ function ChoiceGrid({ items }: { items: MenuItem[] }) {
           key={String(item.id ?? item.name)}
           className="flex items-baseline gap-3 rounded-md border border-[#302117]/12 bg-[#FFF9F0] px-3 py-2.5"
         >
-          <span className="w-5 shrink-0 font-tempus text-[#9A7420] tabular-nums">{item.id}</span>
+          <span className="w-5 shrink-0 font-tempus text-[#70520F] tabular-nums">{item.id}</span>
           <span className="min-w-0">
-            <span className="block font-chinese text-[15px] leading-snug">{item.chineseName || item.name}</span>
+            <span className="block font-chinese text-base leading-snug">{item.chineseName || item.name}</span>
             {item.chineseName && item.name ? (
-              <span className="mt-0.5 block text-[13px] leading-snug text-[#302117]/55">{item.name}</span>
+              <span className="mt-0.5 block text-base leading-snug text-[#302117]/80">{item.name}</span>
             ) : null}
           </span>
         </li>
@@ -259,10 +254,13 @@ function isChoiceSection(section: MenuSectionGroup) {
 export default function Menu() {
   const searchParams = useSearchParams()
   const [menuData] = useState<MenuData>(menuJson as MenuData)
-  const [activeCategory, setActiveCategory] = useState("breakfast")
-  const [searchQuery, setSearchQuery] = useState("")
-  const [viewMode, setViewMode] = useState<"text" | "scans">("text")
-  const categoryTabsRef = useRef<HTMLDivElement>(null)
+  const [activeCategory, setActiveCategory] = useState(() => resolveCategoryFromParam(searchParams.get("section")))
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") || "")
+  const [viewMode, setViewMode] = useState<"text" | "scans">(() => searchParams.get("view") === "scans" ? "scans" : "text")
+  const holiday = useHolidayPromotion()
+  const searchRef = useRef<HTMLInputElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const dineIn = searchParams.get("source") === "table"
   const [poster, setPoster] = useState<FeaturedSpecial | null>(null)
   const [modalState, setModalState] = useState({
     isOpen: false,
@@ -273,26 +271,41 @@ export default function Menu() {
   useEffect(() => {
     const sectionParam = searchParams.get("section")
     const viewParam = searchParams.get("view")
-    setActiveCategory(resolveCategoryFromParam(sectionParam))
-    if (viewParam === "scans") setViewMode("scans")
+    setActiveCategory(sectionParam ? resolveCategoryFromParam(sectionParam) : suggestedCategory(restaurantClock().minutes))
+    setViewMode(viewParam === "scans" ? "scans" : "text")
+    setSearchQuery(searchParams.get("q") || "")
   }, [searchParams])
 
-  const handleCategoryChange = useCallback((categoryId: string) => {
+  function updateMenuUrl(values: Record<string, string | null>) {
+    const url = new URL(window.location.href)
+    Object.entries(values).forEach(([key, value]) => value ? url.searchParams.set(key, value) : url.searchParams.delete(key))
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash)
+  }
+
+  function scrollToMenu(id = "menu-sheet") {
+    const target = document.getElementById(id)
+    if (!target) return
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+    target.scrollIntoView({ block: "start", behavior })
+  }
+
+  function handleCategoryChange(categoryId: string, scroll = true) {
     setSearchQuery("")
     setActiveCategory(categoryId)
-    const tabsContainer = categoryTabsRef.current
-    const activeTab = tabsContainer?.querySelector<HTMLButtonElement>(`[data-category-id="${categoryId}"]`)
-    if (activeTab && tabsContainer) {
-      tabsContainer.scrollLeft = Math.max(0, activeTab.offsetLeft - 16)
-    }
-    if (window.matchMedia("(max-width: 1023px)").matches) {
-      const sheet = document.getElementById("menu-sheet")
-      if (sheet) {
-        const y = sheet.getBoundingClientRect().top + window.scrollY - 120
-        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" })
-      }
-    }
-  }, [])
+    updateMenuUrl({ section: categoryId, q: null })
+    track("menu_category", { category: categoryId })
+    if (scroll) requestAnimationFrame(() => scrollToMenu())
+  }
+
+  function changeView(mode: "text" | "scans") {
+    setViewMode(mode)
+    updateMenuUrl({ section: activeCategory, view: mode === "scans" ? "scans" : null, q: searchQuery || null })
+  }
+
+  function changeSearch(value: string) {
+    setSearchQuery(value)
+    updateMenuUrl({ section: activeCategory, q: value || null })
+  }
 
   const openModal = useCallback((sectionId: string, imageIndex: number) => {
     setModalState({ isOpen: true, sectionId, imageIndex })
@@ -357,6 +370,23 @@ export default function Menu() {
     }
   }, [modalState.isOpen, poster])
 
+  useEffect(() => {
+    if (!modalState.isOpen && !poster) return
+    const previous = document.activeElement as HTMLElement | null
+    const dialog = dialogRef.current
+    if (!dialog) return
+    dialog.querySelector<HTMLElement>("button")?.focus()
+    const trap = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>("button, a[href], [tabindex='0']")).filter(el => el.getClientRects().length)
+      const first = focusable[0], last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+    }
+    dialog.addEventListener("keydown", trap)
+    return () => { dialog.removeEventListener("keydown", trap); previous?.focus({preventScroll:true}) }
+  }, [modalState.isOpen, poster])
+
   const lightboxTouchX = useRef<number | null>(null)
   const onLightboxTouchStart = useCallback((event: TouchEvent<HTMLDivElement>) => {
     lightboxTouchX.current = event.changedTouches[0]?.clientX ?? null
@@ -382,21 +412,22 @@ export default function Menu() {
   const searchResults = useMemo(() => {
     if (!menuData || !searchQuery.trim()) return null
     const q = searchQuery.toLowerCase().trim()
-    const results: Array<{ categoryName: string; sectionName?: string; item: MenuItem }> = []
+    const results: Array<{ categoryName: string; categoryId: string; sectionName?: string; context?: string; item: MenuItem }> = []
 
     Object.entries(menuData).forEach(([catKey, catData]) => {
       const catName = catData.name || catKey
       catData.items?.forEach((item) => {
         const text = `${item.name || ""} ${item.chineseName || ""} ${item.englishName || ""} ${item.description || ""} ${item.id || ""}`.toLowerCase()
-        if (text.includes(q)) results.push({ categoryName: catName, item })
+        if (menuMatches(text, q)) results.push({ categoryName: catName, categoryId: catKey, item })
       })
       catData.sections?.forEach((sec) => {
-        const fullSecTitle = `${sec.name || sec.category || ""} ${sec.chineseName || ""}`
-        if (sec.description) {
-          const secText = `${fullSecTitle} ${sec.description}`.toLowerCase()
-          if (secText.includes(q)) {
+        const fullSecTitle = `${sec.name || sec.category || ""} ${sec.chineseName || sec.chineseCategory || ""}`
+        if (sec.description || sec.id) {
+          const secText = `${fullSecTitle} ${sec.description || ""}`.toLowerCase()
+          if (menuMatches(secText, q) || String(sec.id || "").toLowerCase() === q) {
             results.push({
               categoryName: catName,
+              categoryId: catKey,
               sectionName: fullSecTitle,
               item: { id: sec.id, name: sec.name, chineseName: sec.chineseName, price: sec.price, description: sec.description },
             })
@@ -404,13 +435,15 @@ export default function Menu() {
         }
         sec.items?.forEach((item) => {
           const text = `${item.name || ""} ${item.chineseName || ""} ${item.englishName || ""} ${item.description || ""} ${item.id || ""}`.toLowerCase()
-          if (text.includes(q)) results.push({ categoryName: catName, sectionName: fullSecTitle, item })
+          if (menuMatches(text, q)) results.push({ categoryName: catName, categoryId: catKey, sectionName: fullSecTitle, context: [!item.price && !item.halfPrice && !item.wholePrice && !item.hotPrice && !item.coldPrice && sec.price ? `Set price / 套餐 ${sec.price}` : "", sec.note, sec.availableTime].filter(Boolean).join(" · "), item })
         })
         sec.subItems?.forEach((sub) => {
           const text = `${sub.name || ""} ${sub.chineseName || ""} ${sub.englishName || ""}`.toLowerCase()
-          if (text.includes(q)) {
+          if (menuMatches(text, q)) {
             results.push({
               categoryName: catName,
+              categoryId: catKey,
+              context: [!sub.price && sec.price ? `Set price / 套餐 ${sec.price}` : "", sec.note].filter(Boolean).join(" · "),
               sectionName: fullSecTitle,
               item: { name: sub.name, chineseName: sub.chineseName, englishName: sub.englishName, price: sub.price },
             })
@@ -418,114 +451,76 @@ export default function Menu() {
         })
       })
     })
+    featuredSpecials.forEach(s => {
+      if (menuMatches(`${s.title} ${s.chineseTitle} ${s.description}`, q)) results.push({ categoryName: "Specials", categoryId: "specials", item: { name: s.title, chineseName: s.chineseTitle, description: s.description } })
+    })
     return results
   }, [menuData, searchQuery])
 
-  const pickupButton = (
-    <Link
-      href="/order"
-      className="inline-flex h-12 w-full items-center justify-center rounded-md bg-[#302117] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1C2029] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D5A52F] focus-visible:ring-offset-2 motion-reduce:transition-none"
-    >
-      Order pickup
-    </Link>
-  )
-
+  const sections = currentCategoryData?.sections || []
+  const searching = Boolean(searchQuery.trim())
   return (
-    <div className="min-h-screen bg-[#F7F0E3] text-[#302117] pt-20 md:pt-28">
-      <div className="mx-auto max-w-6xl px-4 pb-28 sm:px-8 lg:pb-16">
-        <header className="max-w-2xl pb-8">
-          <p className="text-sm font-medium text-[#9A7420]">café de A · Ironwood Plaza</p>
-          <h1 className="mt-2 font-tempus text-4xl leading-tight sm:text-5xl">Menu</h1>
-          <p className="mt-4 text-[15px] leading-relaxed text-[#302117]/75">
-            Breakfast through dinner, barbecue, drinks, and what’s on the wall this week.
-          </p>
+    <div className="min-h-screen bg-[#F7F0E3] text-[#302117] pt-[calc(var(--site-header-height)+0.75rem)]">
+      <div className="mx-auto max-w-6xl px-3 pb-12 sm:px-8">
+        <header className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 pb-2">
+          <h1 className="font-tempus text-3xl sm:text-4xl">Menu <span lang="zh-Hant" className="font-chinese text-xl">餐牌</span></h1>
+          <Link href="/location" className="text-sm underline underline-offset-4">8 AM–10 PM · Hours</Link>
         </header>
-        <HolidayPromotion />
-
-        <div className="relative lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-          <aside className="lg:sticky lg:top-28">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#302117]/40" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="叉燒, milk tea…"
-                className="h-12 w-full rounded-md border border-[#302117]/20 bg-[#FFF9F0] py-2.5 pl-10 pr-10 text-base text-[#302117] outline-none transition-colors duration-150 placeholder:text-[#302117]/35 focus:border-[#302117] focus-visible:ring-2 focus-visible:ring-[#D5A52F] focus-visible:ring-offset-2 lg:text-sm"
-              />
-              {searchQuery ? (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-[#302117]/40"
-                  aria-label="Clear search"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              ) : null}
-            </div>
-
-            <div className="sticky top-16 z-30 mt-4 rounded-md border border-[#302117]/12 bg-[#FFF9F0] p-3 md:top-[6.5rem] lg:static">
-              <nav
-                ref={categoryTabsRef}
-                className="flex snap-x snap-mandatory gap-2 overflow-x-auto scrollbar-hide lg:flex-col lg:items-stretch lg:overflow-visible"
-              >
-                {categoryNavItems.map((cat) => {
-                  const isActive = !searchQuery.trim() && activeCategory === cat.id
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      data-category-id={cat.id}
-                      onClick={() => handleCategoryChange(cat.id)}
-                      className={`snap-start shrink-0 ${chipClass(isActive)}`}
-                    >
-                      {cat.label}
-                    </button>
-                  )
-                })}
-              </nav>
-            </div>
-
-            <div className="mt-4 rounded-md border border-[#302117]/12 bg-[#FFF9F0] p-3">
-              <p className="mb-2 text-sm text-[#302117]/55">List and photos</p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("text")}
-                  className={`flex-1 ${chipClass(viewMode === "text")}`}
-                >
-                  List
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("scans")}
-                  className={`flex-1 ${chipClass(viewMode === "scans")}`}
-                >
-                  Photos
-                </button>
-              </div>
-              <div className="mt-3 hidden md:block">{pickupButton}</div>
-            </div>
-          </aside>
-
-          <div id="menu-sheet" className="mt-6 overflow-hidden rounded-md border border-[#302117]/12 bg-[#FFF9F0] px-5 py-6 sm:px-8 lg:mt-0 lg:py-8">
+        <div className="relative mb-2">
+          <label htmlFor="menu-search" className="sr-only">Search all dishes / 搜尋菜式</label>
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#302117]/70" />
+          <input id="menu-search" ref={searchRef} type="search" value={searchQuery}
+            onChange={e => changeSearch(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); scrollToMenu() } }}
+            placeholder="Search dishes / 搜尋菜式"
+            className="h-12 w-full rounded-md border border-[#302117]/30 bg-[#FFF9F0] pl-11 pr-12 text-base placeholder:text-[#302117]/70 focus-visible:ring-2 focus-visible:ring-gold" />
+          {searchQuery && <button type="button" onClick={() => { changeSearch(""); searchRef.current?.focus() }} aria-label="Clear search" className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center bg-[#FFF9F0] rounded-md"><X className="h-5 w-5" /></button>}
+        </div>
+        {!searching && <nav aria-label="Menu categories" className="mb-2 grid grid-cols-4 gap-1 sm:grid-cols-8">
+          {categoryNavItems.map(cat => (
+            <button key={cat.id} data-category-id={cat.id} type="button" aria-pressed={activeCategory === cat.id} aria-label={`${cat.label} ${cat.chinese}, ${cat.time}`}
+              onClick={() => handleCategoryChange(cat.id)}
+              className={`min-h-11 rounded-md border px-1 py-1 text-[13px] leading-tight sm:text-sm ${activeCategory === cat.id ? "border-espresso bg-espresso text-white" : "border-espresso/25 bg-[#FFF9F0] text-espresso"}`}>
+              <span className="block font-semibold break-words">{cat.label}</span><span lang="zh-Hant" className="block font-chinese text-xs">{cat.chinese}</span>
+            </button>
+          ))}
+        </nav>}
+        <div className="sticky top-[var(--site-header-height)] z-40 mb-2 flex flex-wrap items-center gap-2 border-b border-espresso/15 bg-[#F7F0E3] py-2">
+          <label htmlFor="menu-category" className="sr-only">Change menu category</label>
+          <select id="menu-category" value={searching ? "" : activeCategory} onChange={e => handleCategoryChange(e.target.value)}
+            className="h-11 min-w-0 flex-1 rounded-md border border-espresso/30 bg-[#FFF9F0] px-2 text-base font-medium">
+            {searching && <option value="">Search results</option>}
+            {categoryNavItems.map(cat => <option key={cat.id} value={cat.id}>{cat.label} · {cat.chinese} · {cat.time}</option>)}
+          </select>
+          {!searching && viewMode === "text" && sections.length > 1 && <><label htmlFor="menu-section" className="sr-only">Jump to menu subsection</label>
+            <select id="menu-section" value="" onChange={e => { if (e.target.value) scrollToMenu(e.target.value) }} className="h-11 w-[38%] max-w-48 rounded-md border border-espresso/30 bg-[#FFF9F0] px-2 text-base">
+              <option value="">Jump to…</option>
+              {sections.map((s, i) => <option key={i} value={`menu-section-${i}`}>{s.name || s.category} · {s.chineseName || s.chineseCategory || ""}</option>)}
+            </select></>}
+          {searching && <button type="button" onClick={() => { searchRef.current?.scrollIntoView({block:"center"}); searchRef.current?.focus() }} className="min-h-11 rounded-md border border-espresso/30 px-3 text-sm">Search</button>}
+        </div>
+        {!searching && <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 text-xs sm:text-sm">
+          <button type="button" onClick={() => changeView(viewMode === "text" ? "scans" : "text")} className="min-h-11 text-burgundy underline underline-offset-4">{viewMode === "text" ? "Original menu 原版餐牌" : "Menu list 文字餐牌"}</button>
+          {holiday && <Link href="/holiday" className="inline-flex min-h-11 items-center font-medium text-burgundy underline underline-offset-4">Holiday menu 節日餐牌</Link>}
+        </div>}
+        <div id="menu-sheet" className="scroll-mt-[calc(var(--site-header-height)+4.5rem)] rounded-md border border-espresso/15 bg-[#FFF9F0] px-3 py-4 sm:px-8 lg:py-8">
             {searchQuery.trim() && searchResults ? (
               <div>
-                <p className="text-sm text-[#302117]/60">
+                <p role="status" aria-live="polite" className="text-sm text-[#302117]/80">
                   {searchResults.length} result{searchResults.length === 1 ? "" : "s"} for “{searchQuery}”
                 </p>
                 {searchResults.length === 0 ? (
-                  <p className="mt-8 text-sm text-[#302117]/60">Nothing matched. Try 飯, 麵, beef, or milk tea.</p>
+                  <p className="mt-8 text-sm text-[#302117]/80">No dishes found. Try a shorter keyword, a dish number, or 奶茶 / milk tea.</p>
                 ) : (
-                  <div className="mt-6 columns-1 lg:columns-2 lg:gap-x-12">
+                  <div className="mt-2 columns-1 lg:columns-2 lg:gap-x-12">
                     {searchResults.map((res, i) => (
                       <div key={i} className="break-inside-avoid">
-                        <p className="pt-2 text-[11px] text-[#9A7420]">
+                        <p className="pt-2 text-sm font-medium text-[#70520F]">
                           {res.categoryName}
-                          {res.sectionName ? ` · ${res.sectionName}` : ""}
+                          {res.sectionName ? ` · ${res.sectionName}` : ""} · {categoryNavItems.find(c => c.id === res.categoryId)?.time}
                         </p>
                         <DishRow item={res.item} />
+                        {res.context && <p className="mb-3 whitespace-pre-line text-sm text-espresso/80">{res.context}</p>}
                       </div>
                     ))}
                   </div>
@@ -535,7 +530,7 @@ export default function Menu() {
               <div>
                 <header className="mb-5 lg:mb-6">
                   <h2 className="font-tempus text-2xl lg:text-3xl">{currentScannedSection.name}</h2>
-                  <p className="mt-1 text-sm text-[#302117]/55">Tap a page to zoom.</p>
+                  <p className="mt-1 text-sm text-espresso/80">Tap a page to open the original menu.</p>
                 </header>
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                   {currentScannedSection.images.map((page, idx) => (
@@ -555,7 +550,7 @@ export default function Menu() {
                           sizes="(max-width: 640px) 100vw, 40vw"
                         />
                       </div>
-                      <p className="mt-2 text-xs text-[#302117]/50">
+                      <p className="mt-2 text-xs text-[#302117]/80">
                         {currentScannedSection.name} · {idx + 1}
                       </p>
                     </button>
@@ -564,12 +559,12 @@ export default function Menu() {
               </div>
             ) : (
               <div>
-                <header className="mb-5 lg:mb-8">
+                <header className="mb-3 lg:mb-6">
                   <h2 className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-tempus text-2xl lg:text-4xl">
                     <span>
-                      {currentCategoryData?.name || activeNav?.label}
+                      {currentCategoryData?.name || activeNav?.label}{activeNav?.chinese && <span lang="zh-Hant" className="ml-2 font-chinese text-base">{activeNav.chinese}</span>}
                       {activeNav?.time ? (
-                        <span className="ml-3 font-sans text-sm font-normal text-[#302117]/50 lg:hidden">
+                        <span className="ml-3 font-sans text-sm font-normal text-[#302117]/80 lg:hidden">
                           {activeNav.time}
                         </span>
                       ) : null}
@@ -579,29 +574,25 @@ export default function Menu() {
                     ) : null}
                   </h2>
                   {activeNav?.time ? (
-                    <p className="mt-1 hidden text-sm text-[#302117]/55 lg:block">{activeNav.time}</p>
+                    <p className="mt-1 hidden text-sm text-[#302117]/80 lg:block">{activeNav.time}</p>
                   ) : null}
                   {currentCategoryData?.subtitle ? (
-                    <p className="mt-2 max-w-xl font-chinese text-sm leading-relaxed text-[#302117]/70 lg:hidden">
+                    <p className="mt-2 max-w-xl font-chinese text-sm leading-relaxed text-[#302117]/80">
                       {currentCategoryData.subtitle}
                     </p>
                   ) : null}
                   {currentCategoryData?.englishSubtitle ? (
-                    <p className="mt-3 hidden max-w-xl text-sm leading-relaxed text-[#302117]/70 lg:block">
+                    <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#302117]/80">
                       {currentCategoryData.englishSubtitle}
-                    </p>
-                  ) : currentCategoryData?.subtitle ? (
-                    <p className="mt-3 hidden max-w-xl text-sm leading-relaxed text-[#302117]/70 lg:block">
-                      {currentCategoryData.subtitle}
                     </p>
                   ) : null}
                   {currentCategoryData?.note ? (
-                    <p className="mt-2 text-xs text-[#302117]/55">{currentCategoryData.note}</p>
+                    <p className="mt-2 text-xs text-[#302117]/80">{currentCategoryData.note}</p>
                   ) : null}
                 </header>
 
                 {activeCategory === "specials" ? (
-                  <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {featuredSpecials.map((special) => (
                       <button
                         key={special.id}
@@ -615,11 +606,13 @@ export default function Menu() {
                             alt={special.alt}
                             fill
                             className="object-cover object-top"
-                            sizes="33vw"
+                            sizes="(max-width: 639px) 85vw, (max-width: 1023px) 45vw, 30vw"
                           />
                         </div>
                         <p className="mt-2 font-chinese text-sm">{special.chineseTitle}</p>
-                        <p className="text-xs text-[#302117]/55">{special.title}</p>
+                        <p className="text-base font-medium text-espresso">{special.title}</p>
+                        <p className="mt-1 text-sm leading-relaxed text-espresso/80">{special.description}</p>
+                        <span className="mt-2 inline-block text-sm text-burgundy underline">View poster</span>
                       </button>
                     ))}
                   </div>
@@ -634,29 +627,29 @@ export default function Menu() {
                 ) : null}
 
                 {currentCategoryData?.sections?.map((section, sIdx) => (
-                  <section key={sIdx} className="mb-10">
-                    <div className="mb-3 flex items-baseline justify-between gap-4 border-b border-[#302117]/20 pb-2">
+                  <section key={sIdx} id={`menu-section-${sIdx}`} className="mb-7 scroll-mt-[calc(var(--site-header-height)+4.5rem)]">
+                    {((section.name || section.category) !== currentCategoryData?.name || section.id || section.price) && <div className="mb-3 flex items-baseline justify-between gap-4 border-b border-[#302117]/20 pb-2">
                       <div>
                         <h3 className="text-lg font-medium">
-                          {section.id ? <span className="mr-2 text-[#9A7420]">{section.id}</span> : null}
-                          {section.name || section.category || section.chineseName || section.chineseCategory}
+                          {section.id ? <span className="mr-2 text-[#70520F]">{section.id}</span> : null}
+                          {(section.name || section.category) === currentCategoryData?.name ? null : section.name || section.category || section.chineseName || section.chineseCategory}
                         </h3>
-                        {section.chineseCategory && (section.name || section.category) ? (
-                          <p className="mt-0.5 font-chinese text-sm text-[#302117]/50">{section.chineseCategory}</p>
+                        {(section.chineseCategory || section.chineseName) && (section.name || section.category) ? (
+                          <p className="mt-0.5 font-chinese text-sm text-[#302117]/80">{section.chineseCategory || section.chineseName}</p>
                         ) : null}
                       </div>
                       {section.price ? (
                         <span className="shrink-0 font-tempus text-lg tabular-nums">{section.price}</span>
                       ) : null}
-                    </div>
+                    </div>}
                     {section.note ? (
-                      <p className="mb-3 text-xs leading-relaxed text-[#9A7420] whitespace-pre-line">{section.note}</p>
+                      <p className="mb-2 text-sm leading-relaxed text-[#70520F] whitespace-pre-line">{section.note}</p>
                     ) : null}
                     {section.availableTime ? (
-                      <p className="mb-2 text-xs text-[#302117]/55 whitespace-pre-line">{section.availableTime}</p>
+                      <p className="mb-2 text-sm text-[#302117]/80 whitespace-pre-line">{section.availableTime}</p>
                     ) : null}
                     {section.description ? (
-                      <div className="mb-4 space-y-2 text-[13px] leading-relaxed text-[#302117]/70">
+                      <div className="mb-4 space-y-2 text-base leading-relaxed text-[#302117]/70">
                         {section.description.split(/\n\n+/).map((block, i) => (
                           <p key={i} className="whitespace-pre-line">
                             {block}
@@ -687,22 +680,19 @@ export default function Menu() {
               </div>
             )}
           </div>
-        </div>
-      </div>
-
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#302117]/10 bg-[#FFF9F0]/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:hidden">
-        <div className="mx-auto max-w-6xl">{pickupButton}</div>
+        {!dineIn && <div className="mt-5 flex flex-wrap gap-3"><Link href="/order" className="inline-flex min-h-11 items-center rounded-md border border-espresso px-4 text-sm font-semibold">Order pickup</Link><Link href="/reservation" className="inline-flex min-h-11 items-center px-4 text-sm underline">Reserve a table</Link></div>}
       </div>
 
       {poster ? (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-3"
           onClick={() => setPoster(null)}
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={poster.title}
         >
-          <button type="button" className="absolute right-4 top-4 text-white" onClick={() => setPoster(null)} aria-label="Close">
+          <button type="button" className="absolute right-4 top-4 flex h-12 w-12 items-center justify-center text-white" onClick={() => setPoster(null)} aria-label="Close">
             <X className="h-6 w-6" />
           </button>
           <Image
@@ -719,6 +709,7 @@ export default function Menu() {
       {modalState.isOpen ? (
         <div
           className="fixed inset-0 z-[100] flex flex-col bg-black overscroll-none"
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label="Scanned menu"

@@ -129,7 +129,7 @@ export default function Header() {
   useEffect(() => {
     if (!isMenuOpen) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeMenu()
+      if (event.key === "Escape") { closeMenu(); menuButtonRef.current?.focus() }
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -151,7 +151,7 @@ export default function Header() {
               onClick={closeMenu}
               aria-label="café de A Homepage"
             >
-              <div className="relative h-10 w-32 sm:h-11 sm:w-40 lg:h-12 lg:w-44">
+              <div className="relative h-10 w-24 min-[380px]:w-32 sm:h-11 sm:w-40 lg:h-12 lg:w-44">
                 <Image
                   src="/images/logo.png"
                   alt="café de A"
@@ -214,23 +214,15 @@ export default function Header() {
               </Link>
             </div>
 
-            {/* Mobile: Reserve + Order + menu */}
-            <div className="flex lg:hidden items-center gap-1.5">
-              <Link
-                href="/reservation"
-                className={`relative inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold text-white transition-colors ${
-                  isReservePage
-                    ? "border-[#c41e3a]/70 bg-white/15"
-                    : "border-white/25 bg-white/10 hover:bg-white/15"
-                }`}
-                aria-current={isReservePage ? "page" : undefined}
-              >
-                <CalendarDays className="hidden sm:block w-3.5 h-3.5" />
-                <span>Reserve</span>
+            {/* Mobile: direct menu access, order, and navigation */}
+            <div className="flex lg:hidden items-center gap-1">
+              <Link href="/menu" aria-current={isCurrentPath(pathname, "/menu") ? "page" : undefined}
+                className="inline-flex min-h-11 items-center rounded-lg border border-white/30 px-3 text-sm font-semibold text-white">
+                Menu
               </Link>
               <Link
                 href="/order"
-                className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white transition-colors ${
+                className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold text-white transition-colors ${
                   isOrderPage ? "bg-[#a31830]" : "bg-[#c41e3a] hover:bg-[#a31830]"
                 }`}
                 aria-current={isOrderPage ? "page" : undefined}
@@ -246,7 +238,7 @@ export default function Header() {
                   event.stopPropagation()
                   toggleMenu()
                 }}
-                className="relative z-20 p-2 text-gray-200 hover:text-white hover:bg-white/10 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c41e3a]"
+                className="relative z-20 flex h-11 w-11 items-center justify-center text-gray-200 hover:text-white hover:bg-white/10 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c41e3a]"
                 aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
                 aria-expanded={isMenuOpen}
                 aria-controls="mobile-nav"
@@ -273,6 +265,7 @@ export default function Header() {
           }`}
           aria-label="Mobile Navigation"
           aria-hidden={!isMenuOpen}
+          inert={!isMenuOpen}
         >
           <div className="p-6 space-y-6">
             {/* Fast Order & Waitlist CTA cards */}
