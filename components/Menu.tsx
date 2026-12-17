@@ -462,11 +462,11 @@ export default function Menu() {
   return (
     <div className="min-h-screen bg-[#F7F0E3] text-[#302117] pt-[calc(var(--site-header-height)+0.75rem)]">
       <div className="mx-auto max-w-6xl px-3 pb-12 sm:px-8">
-        <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pb-3">
+        <header className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 pb-2">
           <h1 className="font-tempus text-3xl sm:text-4xl">Menu <span lang="zh-Hant" className="font-chinese text-xl">餐牌</span></h1>
-          <Link href="/location" className="text-sm underline underline-offset-4">Daily 8 AM–10 PM · Hours</Link>
+          <Link href="/location" className="text-sm underline underline-offset-4">8 AM–10 PM · Hours</Link>
         </header>
-        <div className="relative mb-3">
+        <div className="relative mb-2">
           <label htmlFor="menu-search" className="sr-only">Search all dishes / 搜尋菜式</label>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#302117]/70" />
           <input id="menu-search" ref={searchRef} type="search" value={searchQuery}
@@ -476,11 +476,11 @@ export default function Menu() {
             className="h-12 w-full rounded-md border border-[#302117]/30 bg-[#FFF9F0] pl-11 pr-12 text-base placeholder:text-[#302117]/70 focus-visible:ring-2 focus-visible:ring-gold" />
           {searchQuery && <button type="button" onClick={() => { changeSearch(""); searchRef.current?.focus() }} aria-label="Clear search" className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center bg-[#FFF9F0] rounded-md"><X className="h-5 w-5" /></button>}
         </div>
-        {!searching && <nav aria-label="Menu categories" className="mb-3 grid grid-cols-4 gap-1.5 sm:grid-cols-8">
+        {!searching && <nav aria-label="Menu categories" className="mb-2 grid grid-cols-4 gap-1 sm:grid-cols-8">
           {categoryNavItems.map(cat => (
-            <button key={cat.id} data-category-id={cat.id} type="button" aria-pressed={activeCategory === cat.id}
-              onClick={() => handleCategoryChange(cat.id, false)}
-              className={`min-h-12 rounded-md border px-1 py-1.5 text-[13px] leading-tight sm:text-sm ${activeCategory === cat.id ? "border-espresso bg-espresso text-white" : "border-espresso/25 bg-[#FFF9F0] text-espresso"}`}>
+            <button key={cat.id} data-category-id={cat.id} type="button" aria-pressed={activeCategory === cat.id} aria-label={`${cat.label} ${cat.chinese}, ${cat.time}`}
+              onClick={() => handleCategoryChange(cat.id)}
+              className={`min-h-11 rounded-md border px-1 py-1 text-[13px] leading-tight sm:text-sm ${activeCategory === cat.id ? "border-espresso bg-espresso text-white" : "border-espresso/25 bg-[#FFF9F0] text-espresso"}`}>
               <span className="block font-semibold break-words">{cat.label}</span><span lang="zh-Hant" className="block font-chinese text-xs">{cat.chinese}</span>
             </button>
           ))}
@@ -490,7 +490,7 @@ export default function Menu() {
           <select id="menu-category" value={searching ? "" : activeCategory} onChange={e => handleCategoryChange(e.target.value)}
             className="h-11 min-w-0 flex-1 rounded-md border border-espresso/30 bg-[#FFF9F0] px-2 text-base font-medium">
             {searching && <option value="">Search results</option>}
-            {categoryNavItems.map(cat => <option key={cat.id} value={cat.id}>{cat.label} · {cat.chinese}</option>)}
+            {categoryNavItems.map(cat => <option key={cat.id} value={cat.id}>{cat.label} · {cat.chinese} · {cat.time}</option>)}
           </select>
           {!searching && viewMode === "text" && sections.length > 1 && <><label htmlFor="menu-section" className="sr-only">Jump to menu subsection</label>
             <select id="menu-section" value="" onChange={e => { if (e.target.value) scrollToMenu(e.target.value) }} className="h-11 w-[38%] max-w-48 rounded-md border border-espresso/30 bg-[#FFF9F0] px-2 text-base">
@@ -499,9 +499,9 @@ export default function Menu() {
             </select></>}
           {searching && <button type="button" onClick={() => { searchRef.current?.scrollIntoView({block:"center"}); searchRef.current?.focus() }} className="min-h-11 rounded-md border border-espresso/30 px-3 text-sm">Search</button>}
         </div>
-        {!searching && <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+        {!searching && <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 text-xs sm:text-sm">
           <button type="button" onClick={() => changeView(viewMode === "text" ? "scans" : "text")} className="min-h-11 text-burgundy underline underline-offset-4">{viewMode === "text" ? "Original menu 原版餐牌" : "Menu list 文字餐牌"}</button>
-          {holiday && <Link href="/holiday" className="inline-flex min-h-11 items-center font-medium text-burgundy underline underline-offset-4">Holiday menu 聖誕餐牌</Link>}
+          {holiday && <Link href="/holiday" className="inline-flex min-h-11 items-center font-medium text-burgundy underline underline-offset-4">Holiday menu 節日餐牌</Link>}
         </div>}
         <div id="menu-sheet" className="scroll-mt-[calc(var(--site-header-height)+4.5rem)] rounded-md border border-espresso/15 bg-[#FFF9F0] px-3 py-4 sm:px-8 lg:py-8">
             {searchQuery.trim() && searchResults ? (
@@ -559,10 +559,10 @@ export default function Menu() {
               </div>
             ) : (
               <div>
-                <header className="mb-5 lg:mb-8">
+                <header className="mb-3 lg:mb-6">
                   <h2 className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-tempus text-2xl lg:text-4xl">
                     <span>
-                      {currentCategoryData?.name || activeNav?.label}
+                      {currentCategoryData?.name || activeNav?.label}{activeNav?.chinese && <span lang="zh-Hant" className="ml-2 font-chinese text-base">{activeNav.chinese}</span>}
                       {activeNav?.time ? (
                         <span className="ml-3 font-sans text-sm font-normal text-[#302117]/80 lg:hidden">
                           {activeNav.time}
@@ -628,7 +628,7 @@ export default function Menu() {
 
                 {currentCategoryData?.sections?.map((section, sIdx) => (
                   <section key={sIdx} id={`menu-section-${sIdx}`} className="mb-7 scroll-mt-[calc(var(--site-header-height)+4.5rem)]">
-                    <div className="mb-3 flex items-baseline justify-between gap-4 border-b border-[#302117]/20 pb-2">
+                    {((section.name || section.category) !== currentCategoryData?.name || section.id || section.price) && <div className="mb-3 flex items-baseline justify-between gap-4 border-b border-[#302117]/20 pb-2">
                       <div>
                         <h3 className="text-lg font-medium">
                           {section.id ? <span className="mr-2 text-[#70520F]">{section.id}</span> : null}
@@ -641,9 +641,9 @@ export default function Menu() {
                       {section.price ? (
                         <span className="shrink-0 font-tempus text-lg tabular-nums">{section.price}</span>
                       ) : null}
-                    </div>
+                    </div>}
                     {section.note ? (
-                      <p className="mb-3 text-sm leading-relaxed text-[#70520F] whitespace-pre-line">{section.note}</p>
+                      <p className="mb-2 text-sm leading-relaxed text-[#70520F] whitespace-pre-line">{section.note}</p>
                     ) : null}
                     {section.availableTime ? (
                       <p className="mb-2 text-sm text-[#302117]/80 whitespace-pre-line">{section.availableTime}</p>
