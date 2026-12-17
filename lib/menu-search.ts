@@ -12,7 +12,7 @@ const aliases: Record<string, string[]> = {
   "鸳鸯": ["鴛鴦"], "烧鸭": ["燒鴨"], "叉烧": ["叉燒"],
 }
 function normalize(s: string) {
-  return s.normalize("NFKC").toLowerCase().replace(/[.]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+  return s.normalize("NFKC").toLowerCase().replace(/[.]/g, "").replace(new RegExp("[^\\p{L}\\p{N}]+", "gu"), " ").trim()
 }
 export function menuMatches(text: string, query: string) {
   const haystack = normalize(text)
