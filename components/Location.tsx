@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
+import { track } from "@vercel/analytics"
 import { restaurantClock } from "@/lib/restaurant-clock"
 
 const mapsUrl = "https://maps.app.goo.gl/cWFJu98tEtuGss9J9"
@@ -51,7 +52,7 @@ export default function Location() {
                 Richmond, BC V7A 5J3
                 <br />
                 <a
-                  href="tel:6042767800"
+                  href="tel:6042767800" onClick={() => track("phone_click")}
                   className="underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D5A52F] focus-visible:ring-offset-2"
                 >
                   (604) 276-7800
@@ -61,10 +62,10 @@ export default function Location() {
                 Free parking in the plaza. Buses 403, 404, 408, 413, and 351 stop on Steveston Hwy and No. 5 Road.
               </p>
               <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-                <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className={buttonPrimary}>
+                <a href={mapsUrl} onClick={() => track("directions_click")} target="_blank" rel="noopener noreferrer" className={buttonPrimary}>
                   Get directions
                 </a>
-                <a href="tel:6042767800" className="text-sm underline underline-offset-4">
+                <a href="tel:6042767800" onClick={() => track("phone_click")} className="text-sm underline underline-offset-4">
                   Or call (604) 276-7800
                 </a>
               </div>
@@ -78,14 +79,14 @@ export default function Location() {
                 {isOpenNow === null ? "" : isOpenNow ? " · open now" : " · closed now"}
               </p>
               <p className="mt-4 text-sm leading-relaxed text-[#302117]/70">
-                Breakfast 8–11 · Lunch 11–2:30 · Afternoon tea 2:30–5:30 · Dinner 5:30–close
+                Breakfast 8–11 AM · Lunch 11 AM–2:30 PM · Afternoon tea 2:30–5:30 PM · Dinner 5:30 PM–close
               </p>
-              <p className="mt-2 text-xs text-[#302117]/55">Hours listed in Pacific time.</p>
+              <p className="mt-2 text-xs text-[#302117]/80">Hours listed in Pacific time.</p>
             </section>
 
             <section className="px-5 py-6 sm:px-8 sm:py-8">
               <h2 className="font-tempus text-2xl">Map</h2>
-              <p className="mt-1 text-sm text-[#302117]/60">Ironwood Plaza, Steveston Hwy at No. 5 Road.</p>
+              <p className="mt-1 text-sm text-[#302117]/80">Ironwood Plaza, Steveston Hwy at No. 5 Road.</p>
               <div className="mt-5 h-[320px] w-full overflow-hidden rounded-md border border-[#302117]/12 sm:h-[420px]">
                 <iframe
                   title="café de A on Google Maps"
@@ -107,21 +108,21 @@ export default function Location() {
               <h2 className="font-tempus text-2xl">Visit</h2>
               <dl className="mt-4 space-y-3 text-sm">
                 <div className="flex items-baseline justify-between gap-4 border-b border-[#302117]/10 pb-2">
-                  <dt className="text-[#302117]/55">Today</dt>
+                  <dt className="text-[#302117]/80">Today</dt>
                   <dd className="text-right font-medium">{openLabel}</dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-4 border-b border-[#302117]/10 pb-2">
-                  <dt className="text-[#302117]/55">Hours</dt>
+                  <dt className="text-[#302117]/80">Hours</dt>
                   <dd className="text-right font-medium">8:00 AM – 10:00 PM</dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-4 border-b border-[#302117]/10 pb-2">
-                  <dt className="text-[#302117]/55">Parking</dt>
+                  <dt className="text-[#302117]/80">Parking</dt>
                   <dd className="text-right font-medium">Free in the plaza</dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-4 pb-1">
-                  <dt className="text-[#302117]/55">Phone</dt>
+                  <dt className="text-[#302117]/80">Phone</dt>
                   <dd className="text-right font-medium">
-                    <a href="tel:6042767800" className="underline underline-offset-4">
+                    <a href="tel:6042767800" onClick={() => track("phone_click")} className="underline underline-offset-4">
                       (604) 276-7800
                     </a>
                   </dd>
@@ -145,7 +146,7 @@ export default function Location() {
                 </Link>
               </div>
             </aside>
-            <a href="tel:6042767800" className="mt-4 hidden text-sm text-[#302117]/70 underline underline-offset-4 lg:inline-block">
+            <a href="tel:6042767800" onClick={() => track("phone_click")} className="mt-4 hidden text-sm text-[#302117]/70 underline underline-offset-4 lg:inline-block">
               Call us · (604) 276-7800
             </a>
           </div>
@@ -155,7 +156,7 @@ export default function Location() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#302117]/10 bg-[#FFF9F0]/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <p className="min-w-0 flex-1 truncate text-sm text-[#302117]/75">{openLabel} · 8:00 AM – 10:00 PM</p>
-          <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className={`${buttonPrimary} shrink-0`}>
+          <a href={mapsUrl} onClick={() => track("directions_click")} target="_blank" rel="noopener noreferrer" className={`${buttonPrimary} shrink-0`}>
             Directions
           </a>
         </div>

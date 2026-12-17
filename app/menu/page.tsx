@@ -11,6 +11,19 @@ export const metadata = pageMetadata({
     "Browse the bilingual café de A Richmond menu with dish prices: breakfast, lunch sets, afternoon tea, dinner, Cantonese BBQ, drinks and specials.",
 })
 
+const menuSchema = {
+  "@context": "https://schema.org",
+  "@type": "Menu",
+  "@id": absoluteUrl("/menu") + "#menu",
+  name: "café de A menu",
+  url: absoluteUrl("/menu"),
+  inLanguage: ["en-CA", "zh-Hant"],
+  hasMenuSection: [
+    ["Breakfast", "breakfast"], ["Lunch", "lunch"], ["Lunch Special", "lunch-combo"],
+    ["Afternoon Tea", "afternoon-tea"], ["Dinner", "dinner"], ["BBQ", "bbq"],
+    ["Drinks", "drinks"], ["Specials", "specials"],
+  ].map(([name, id]) => ({ "@type": "MenuSection", name, url: absoluteUrl("/menu") + "?section=" + id })),
+}
 const breadcrumbSchema = {
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
@@ -28,6 +41,7 @@ export default function MenuPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
+      <Script id="menu-schema" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(menuSchema) }} />
       <Suspense fallback={<div className="min-h-screen bg-[#F7F0E3] pt-24" />}>
         <Menu />
       </Suspense>

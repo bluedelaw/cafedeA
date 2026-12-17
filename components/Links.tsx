@@ -2,6 +2,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
+import { track } from "@vercel/analytics"
 import { 
   UtensilsCrossed, 
   ShoppingBag, 
@@ -133,6 +134,7 @@ export default function Links() {
               <Component
                 key={action.label}
                 {...linkProps}
+                onClick={() => track("quick_link", { action: action.label })}
                 className={`flex items-center gap-3.5 p-3 rounded-md border text-left transition-all ${
                   action.highlight
                     ? "bg-[#302117] border-[#302117] text-white shadow-md hover:bg-[#9A7420]"

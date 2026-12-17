@@ -18,6 +18,7 @@ export function menuMatches(text: string, query: string) {
   const haystack = normalize(text)
   const needle = normalize(query)
   if (!needle) return false
+  if (/^\d+$/.test(needle)) return haystack.split(" ").includes(needle)
   const variants = [needle, ...(aliases[needle] || []).map(normalize)]
   return variants.some(v => haystack.includes(v) || v.split(" ").every(word => haystack.includes(word)))
 }

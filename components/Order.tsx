@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import { track } from "@vercel/analytics"
 
 const pickupUrl = "https://order.online/store/49725843?pickup=true&redirected=true"
 
@@ -40,9 +40,9 @@ export default function Order() {
           <div className="overflow-hidden rounded-md border border-[#302117]/12 bg-[#FFF9F0]">
             <section className="border-b border-[#302117]/10 px-5 py-8 sm:px-8">
               <h2 className="font-tempus text-2xl">Pickup</h2>
-              <p className="mt-1 text-sm text-[#302117]/60">Order for pickup at Ironwood Plaza. Check current availability and pickup time on the ordering site.</p>
+              <p className="mt-1 text-sm text-[#302117]/80">Order for pickup at Ironwood Plaza. Check current availability and pickup time on the ordering site.</p>
               <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-                <a href={pickupUrl} target="_blank" rel="noopener noreferrer" className={buttonPrimary}>
+                <a href={pickupUrl} onClick={() => track("pickup_click")} target="_blank" rel="noopener noreferrer" className={buttonPrimary}>
                   Start pickup order
                 </a>
                 <a href="tel:6042767800" className="text-sm underline underline-offset-4">
@@ -53,13 +53,13 @@ export default function Order() {
 
             <section className="border-b border-[#302117]/10 bg-[#F7F0E3]/50 px-5 py-8 sm:px-8">
               <h2 className="font-tempus text-2xl">Delivery</h2>
-              <p className="mt-1 text-sm text-[#302117]/60">Uber Eats, DoorDash, or SkipTheDishes.</p>
+              <p className="mt-1 text-sm text-[#302117]/80">Uber Eats, DoorDash, or SkipTheDishes.</p>
               <ul className="mt-5 max-w-md space-y-2">
                 {deliveryOptions.map((opt) => (
                   <li key={opt.name}>
-                    <a href={opt.url} target="_blank" rel="noopener noreferrer" className={buttonOutline}>
+                    <a href={opt.url} onClick={() => track("delivery_click", { provider: opt.name })} target="_blank" rel="noopener noreferrer" className={buttonOutline}>
                       <span>{opt.name}</span>
-                      <span className="text-sm font-normal text-[#302117]/45">Order</span>
+                      <span className="text-sm font-normal text-[#302117]/80">Order</span>
                     </a>
                   </li>
                 ))}
@@ -73,7 +73,7 @@ export default function Order() {
               <h2 className="font-tempus text-2xl">Pickup location</h2>
               <p className="mt-3 text-sm text-espresso/80">Free parking in the plaza. Restaurant hours: 8 AM–10 PM daily.</p>
               <p className="mt-4 text-sm leading-relaxed text-[#302117]/70">#3050-11666 Steveston Hwy · Ironwood Plaza</p>
-              <a href={pickupUrl} target="_blank" rel="noopener noreferrer" className={`${buttonPrimary} mt-5 hidden w-full lg:inline-flex`}>
+              <a href={pickupUrl} onClick={() => track("pickup_click")} target="_blank" rel="noopener noreferrer" className={`${buttonPrimary} mt-5 hidden w-full lg:inline-flex`}>
                 Start pickup order
               </a>
             </aside>
@@ -87,7 +87,7 @@ export default function Order() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#302117]/10 bg-[#FFF9F0]/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <p className="min-w-0 flex-1 truncate text-sm text-[#302117]/75">Pickup at Ironwood Plaza</p>
-          <a href={pickupUrl} target="_blank" rel="noopener noreferrer" className={`${buttonPrimary} shrink-0`}>
+          <a href={pickupUrl} onClick={() => track("pickup_click")} target="_blank" rel="noopener noreferrer" className={`${buttonPrimary} shrink-0`}>
             Start pickup
           </a>
         </div>

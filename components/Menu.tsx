@@ -154,11 +154,11 @@ const scannedSections: ScannedSection[] = [
 ]
 
 const categoryNavItems = [
-  { id: "breakfast", label: "Breakfast", chinese: "早餐", time: "8:00–11:00" },
-  { id: "lunch", label: "Lunch", chinese: "午餐", time: "11:00–2:30" },
-  { id: "lunch-combo", label: "Lunch special", chinese: "午餐套餐", time: "11:00–5:00" },
-  { id: "afternoon-tea", label: "Afternoon tea", chinese: "下午茶", time: "2:30–5:30" },
-  { id: "dinner", label: "Dinner", chinese: "晚餐", time: "5:30–close" },
+  { id: "breakfast", label: "Breakfast", chinese: "早餐", time: "8–11 AM" },
+  { id: "lunch", label: "Lunch", chinese: "午餐", time: "11 AM–2:30 PM" },
+  { id: "lunch-combo", label: "Lunch special", chinese: "午餐套餐", time: "11 AM–5 PM" },
+  { id: "afternoon-tea", label: "Afternoon tea", chinese: "下午茶", time: "2:30–5:30 PM" },
+  { id: "dinner", label: "Dinner", chinese: "晚餐", time: "5:30 PM–close" },
   { id: "bbq", label: "BBQ", chinese: "燒味", time: "All day" },
   { id: "drinks", label: "Drinks", chinese: "飲品", time: "All day" },
   { id: "specials", label: "Specials", chinese: "推介", time: "Posted" },
@@ -218,7 +218,7 @@ function DishRow({ item }: { item: MenuItem }) {
           <span className="shrink-0 font-tempus text-base font-semibold tabular-nums text-[#302117]">{item.price}</span>
         ) : null}
       </div>
-      {extras ? <p className="mt-1 text-xs text-[#302117]/80">{extras}</p> : null}
+      {extras ? <p className="mt-1 text-sm text-[#302117]/80">{extras}</p> : null}
       {item.description ? (
         <p className="mt-1 text-sm leading-relaxed text-[#302117]/80 whitespace-pre-line">{item.description}</p>
       ) : null}
@@ -254,9 +254,9 @@ function isChoiceSection(section: MenuSectionGroup) {
 export default function Menu() {
   const searchParams = useSearchParams()
   const [menuData] = useState<MenuData>(menuJson as MenuData)
-  const [activeCategory, setActiveCategory] = useState("breakfast")
-  const [searchQuery, setSearchQuery] = useState("")
-  const [viewMode, setViewMode] = useState<"text" | "scans">("text")
+  const [activeCategory, setActiveCategory] = useState(() => resolveCategoryFromParam(searchParams.get("section")))
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") || "")
+  const [viewMode, setViewMode] = useState<"text" | "scans">(() => searchParams.get("view") === "scans" ? "scans" : "text")
   const holiday = useHolidayPromotion()
   const searchRef = useRef<HTMLInputElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -285,7 +285,7 @@ export default function Menu() {
   function scrollToMenu(id = "menu-sheet") {
     const target = document.getElementById(id)
     if (!target) return
-    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
     target.scrollIntoView({ block: "start", behavior })
   }
 
@@ -423,7 +423,7 @@ export default function Menu() {
       catData.sections?.forEach((sec) => {
         const fullSecTitle = `${sec.name || sec.category || ""} ${sec.chineseName || sec.chineseCategory || ""}`
         if (sec.description || sec.id) {
-          const secText = `${fullSecTitle} ${sec.description}`.toLowerCase()
+          const secText = `${fullSecTitle} ${sec.description || ""}`.toLowerCase()
           if (menuMatches(secText, q) || String(sec.id || "").toLowerCase() === q) {
             results.push({
               categoryName: catName,
@@ -435,7 +435,7 @@ export default function Menu() {
         }
         sec.items?.forEach((item) => {
           const text = `${item.name || ""} ${item.chineseName || ""} ${item.englishName || ""} ${item.description || ""} ${item.id || ""}`.toLowerCase()
-          if (menuMatches(text, q)) results.push({ categoryName: catName, categoryId: catKey, sectionName: fullSecTitle, context: [!item.price && sec.price ? `Set price / 套餐 ${sec.price}` : "", sec.note, sec.availableTime].filter(Boolean).join(" · "), item })
+          if (menuMatches(text, q)) results.push({ categoryName: catName, categoryId: catKey, sectionName: fullSecTitle, context: [!item.price && !item.halfPrice && !item.wholePrice && !item.hotPrice && !item.coldPrice && sec.price ? `Set price / 套餐 ${sec.price}` : "", sec.note, sec.availableTime].filter(Boolean).join(" · "), item })
         })
         sec.subItems?.forEach((sub) => {
           const text = `${sub.name || ""} ${sub.chineseName || ""} ${sub.englishName || ""}`.toLowerCase()
@@ -480,8 +480,8 @@ export default function Menu() {
           {categoryNavItems.map(cat => (
             <button key={cat.id} data-category-id={cat.id} type="button" aria-pressed={activeCategory === cat.id}
               onClick={() => handleCategoryChange(cat.id, false)}
-              className={`min-h-12 rounded-md border px-1 py-1.5 text-xs leading-tight sm:text-sm ${activeCategory === cat.id ? "border-espresso bg-espresso text-white" : "border-espresso/25 bg-[#FFF9F0] text-espresso"}`}>
-              <span className="block font-semibold">{cat.label}</span><span lang="zh-Hant" className="block font-chinese text-xs">{cat.chinese}</span>
+              className={`min-h-12 rounded-md border px-1 py-1.5 text-[13px] leading-tight sm:text-sm ${activeCategory === cat.id ? "border-espresso bg-espresso text-white" : "border-espresso/25 bg-[#FFF9F0] text-espresso"}`}>
+              <span className="block font-semibold break-words">{cat.label}</span><span lang="zh-Hant" className="block font-chinese text-xs">{cat.chinese}</span>
             </button>
           ))}
         </nav>}
@@ -490,7 +490,7 @@ export default function Menu() {
           <select id="menu-category" value={searching ? "" : activeCategory} onChange={e => handleCategoryChange(e.target.value)}
             className="h-11 min-w-0 flex-1 rounded-md border border-espresso/30 bg-[#FFF9F0] px-2 text-base font-medium">
             {searching && <option value="">Search results</option>}
-            {categoryNavItems.map(cat => <option key={cat.id} value={cat.id}>{cat.label} · {cat.chinese} ({cat.time})</option>)}
+            {categoryNavItems.map(cat => <option key={cat.id} value={cat.id}>{cat.label} · {cat.chinese}</option>)}
           </select>
           {!searching && viewMode === "text" && sections.length > 1 && <><label htmlFor="menu-section" className="sr-only">Jump to menu subsection</label>
             <select id="menu-section" value="" onChange={e => { if (e.target.value) scrollToMenu(e.target.value) }} className="h-11 w-[38%] max-w-48 rounded-md border border-espresso/30 bg-[#FFF9F0] px-2 text-base">
@@ -512,7 +512,7 @@ export default function Menu() {
                 {searchResults.length === 0 ? (
                   <p className="mt-8 text-sm text-[#302117]/80">No dishes found. Try a shorter keyword, a dish number, or 奶茶 / milk tea.</p>
                 ) : (
-                  <div className="mt-6 columns-1 lg:columns-2 lg:gap-x-12">
+                  <div className="mt-2 columns-1 lg:columns-2 lg:gap-x-12">
                     {searchResults.map((res, i) => (
                       <div key={i} className="break-inside-avoid">
                         <p className="pt-2 text-sm font-medium text-[#70520F]">
@@ -577,17 +577,13 @@ export default function Menu() {
                     <p className="mt-1 hidden text-sm text-[#302117]/80 lg:block">{activeNav.time}</p>
                   ) : null}
                   {currentCategoryData?.subtitle ? (
-                    <p className="mt-2 max-w-xl font-chinese text-sm leading-relaxed text-[#302117]/70 lg:hidden">
+                    <p className="mt-2 max-w-xl font-chinese text-sm leading-relaxed text-[#302117]/80">
                       {currentCategoryData.subtitle}
                     </p>
                   ) : null}
                   {currentCategoryData?.englishSubtitle ? (
                     <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#302117]/80">
                       {currentCategoryData.englishSubtitle}
-                    </p>
-                  ) : currentCategoryData?.subtitle ? (
-                    <p className="mt-3 hidden max-w-xl text-sm leading-relaxed text-[#302117]/70 lg:block">
-                      {currentCategoryData.subtitle}
                     </p>
                   ) : null}
                   {currentCategoryData?.note ? (
@@ -636,7 +632,7 @@ export default function Menu() {
                       <div>
                         <h3 className="text-lg font-medium">
                           {section.id ? <span className="mr-2 text-[#70520F]">{section.id}</span> : null}
-                          {(section.name || section.category) === currentCategoryData.name ? null : section.name || section.category || section.chineseName || section.chineseCategory}
+                          {(section.name || section.category) === currentCategoryData?.name ? null : section.name || section.category || section.chineseName || section.chineseCategory}
                         </h3>
                         {(section.chineseCategory || section.chineseName) && (section.name || section.category) ? (
                           <p className="mt-0.5 font-chinese text-sm text-[#302117]/80">{section.chineseCategory || section.chineseName}</p>
@@ -650,7 +646,7 @@ export default function Menu() {
                       <p className="mb-3 text-sm leading-relaxed text-[#70520F] whitespace-pre-line">{section.note}</p>
                     ) : null}
                     {section.availableTime ? (
-                      <p className="mb-2 text-xs text-[#302117]/80 whitespace-pre-line">{section.availableTime}</p>
+                      <p className="mb-2 text-sm text-[#302117]/80 whitespace-pre-line">{section.availableTime}</p>
                     ) : null}
                     {section.description ? (
                       <div className="mb-4 space-y-2 text-base leading-relaxed text-[#302117]/70">
