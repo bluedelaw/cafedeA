@@ -4,7 +4,7 @@ import Link from "next/link"
 const dates=[["2026-12-24","Dec 24","Christmas Eve","平安夜"],["2026-12-25","Dec 25","Christmas Day","聖誕節"],["2026-12-31","Dec 31","New Year’s Eve","除夕"],["2027-01-01","Jan 1","New Year’s Day","元旦"]]
 type Slot={time:string;label:string;available:boolean}
 export default function HolidayReservation(){
- const [date,setDate]=useState(dates[0][0]),[size,setSize]=useState(2),[time,setTime]=useState(""),[slots,setSlots]=useState<Slot[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[done,setDone]=useState(false)
+ const [date,setDate]=useState(dates[dates.length-1][0]),[size,setSize]=useState(2),[time,setTime]=useState(""),[slots,setSlots]=useState<Slot[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[done,setDone]=useState(false)
  const [availabilityError,setAvailabilityError]=useState(""),[retry,setRetry]=useState(0)
  useEffect(()=>{const ctrl=new AbortController();setTime("");setSlots([]);setLoading(true);setAvailabilityError("");const timer=setTimeout(async()=>{try{const r=await fetch("/api/holiday?"+new URLSearchParams({date,partySize:String(size)}),{signal:ctrl.signal});const d=await r.json();if(!r.ok)throw Error(d.error);if(!ctrl.signal.aborted){setSlots(d.seatings||[]);if(d.bookingClosed)setAvailabilityError("Online bookings close the day before. Please call 604-276-7800 for same-day availability.")}}catch(e){if(!ctrl.signal.aborted)setAvailabilityError(e instanceof Error?e.message:"Unable to load times")}finally{if(!ctrl.signal.aborted)setLoading(false)}},300);return()=>{clearTimeout(timer);ctrl.abort()}},[date,size,retry])
  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(busy||loading||!slots.some(s=>s.time===time&&s.available))return;setBusy(true);setError("");const f=new FormData(e.currentTarget);try{const r=await fetch("/api/holiday",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.get("name"),phone:String(f.get("phone")).replace(/\D/g,""),email:f.get("email"),specialRequests:f.get("notes"),website:f.get("website"),partySize:size,reservationDate:date,reservationTime:time})});const d=await r.json();if(!r.ok||!d.success||d.status!=="pending")throw Error(d.error||"Unable to verify your request. Please call us before retrying.");setDone(true)}catch(e){setError(e instanceof Error?e.message:"Please call us to verify your request.")}finally{setBusy(false)}}
@@ -62,9 +62,9 @@ export default function HolidayReservation(){
        <div className="flex justify-between gap-3"><dt>Guests</dt><dd>{size}</dd></div>
        <div className="flex justify-between gap-3"><dt>Time</dt><dd>{slots.find(s=>s.time===time)?.label || "Select a time"}</dd></div>
       </dl>
-      <p className="mt-4 text-sm leading-relaxed">Holiday dinner menu only. No deposit required. Online bookings close the day before your visit.</p>
+      <p className="mt-4 text-sm leading-relaxed">Holiday dinner menu only. No deposit required. Same-day requests are accepted on January 1, subject to availability.</p>
       <p className="mt-3 text-sm font-medium">Your table is not confirmed until you receive a confirmation SMS.</p>
-      <p className="mt-2 font-chinese text-xs leading-relaxed text-espresso/75">只供應節日晚餐餐牌，毋須訂金。網上訂座於用餐前一天截止，須收到確認短訊方為訂座成功。</p>
+      <p className="mt-2 font-chinese text-xs leading-relaxed text-espresso/75">只供應節日晚餐餐牌，毋須訂金。元旦當日可視乎供應情況接受即日訂座，須收到確認短訊方為訂座成功。</p>
       <Link href="/holiday" className="mt-5 block text-sm font-semibold text-burgundy underline underline-offset-4">View holiday menu</Link>
       <a href="tel:6042767800" className="mt-3 block text-sm underline underline-offset-4">Call us · (604) 276-7800</a>
      </aside>
