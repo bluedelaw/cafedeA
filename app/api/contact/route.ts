@@ -1,5 +1,6 @@
 import { Resend } from "resend"
 import { NextResponse } from "next/server"
+import { HOLIDAY_CAMPAIGN, isHolidayDate, isHolidayPromotionActive } from "@/lib/holiday-campaign"
 import { createWaitlistReservation, waitlistReservationConfigured } from "@/lib/waitlist-reservation"
 import { contactInquirySchema, isBookableReservation, reservationFieldsSchema } from "@/lib/contact-schema"
 import { escapeHtml } from "@/lib/html-escape"
@@ -107,7 +108,7 @@ export async function POST(request: Request) {
       reservationDate = reservation.data.reservationDate
       reservationTime = reservation.data.reservationTime
       phone = reservation.data.phone
-      if (["2026-12-24","2026-12-25","2026-12-31","2027-01-01"].includes(reservationDate) && reservationTime >= "17:30") return NextResponse.json({error:"Please use the holiday dinner reservation form."},{status:400})
+      if (isHolidayDate(reservationDate) && reservationTime >= HOLIDAY_CAMPAIGN.dinnerStartsAt) return NextResponse.json({error:isHolidayPromotionActive() ? "Please use the holiday dinner reservation form." : "Online dinner reservations are unavailable for this date. Please call 604-276-7800."},{status:400})
 
       const booked = await createWaitlistReservation({
         name: inquiry.name,
