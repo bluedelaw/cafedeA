@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { HOLIDAY_CAMPAIGN, isHolidayDate } from "@/lib/holiday-campaign"
 import { fetchWaitlistSlots, waitlistReservationConfigured } from "@/lib/waitlist-reservation"
 import { isBookableDate, slotQuerySchema } from "@/lib/contact-schema"
 import { clientKey, isRateLimited } from "@/lib/rate-limit"
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
     }
 
     const data = await fetchWaitlistSlots(parsed.data.date, parsed.data.partySize)
-    if (["2026-12-24","2026-12-25","2026-12-31","2027-01-01"].includes(parsed.data.date)) data.slots = data.slots.filter(slot=>slot.time < "17:30")
+    if (isHolidayDate(parsed.data.date)) data.slots = data.slots.filter(slot => slot.time < HOLIDAY_CAMPAIGN.dinnerStartsAt)
     return NextResponse.json(data)
   } catch {
     return NextResponse.json(

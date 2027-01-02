@@ -38,3 +38,5 @@ jobs:
         run: npx --no-install tsc --noEmit
       - name: Production build
         run: npm run build
+      - name: Holiday archive smoke test
+        run: node --experimental-strip-types scripts/check-holiday-archive.mjs

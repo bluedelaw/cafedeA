@@ -1,8 +1,10 @@
 "use client"
 import { useEffect, useState } from "react"
+import { useHolidayPromotion } from "@/lib/use-holiday-promotion"
 
 type Reservation = {name:string;partySize:number;reservationDate:string;reservationTime:string;timeLabel:string;status:string;holiday?:boolean;canChange:boolean;canReschedule?:boolean;specialRequests?:string}
 export default function ManageReservation(){
+ const holidayPromotion = useHolidayPromotion()
  const [token,setToken]=useState("")
  const [reservation,setReservation]=useState<Reservation|null>(null)
  const [busy,setBusy]=useState(true)
@@ -80,7 +82,7 @@ export default function ManageReservation(){
  </dl>
  {reservation.specialRequests&&<p className="whitespace-pre-wrap">{t("Notes","備註")}: {reservation.specialRequests}</p>}
  {reservation.status==="confirmed"&&<button className="min-h-12 w-full rounded-md border border-[#302117]/30" onClick={addCalendar}>{t("Add to calendar","加入行事曆")}</button>}
- {reservation.holiday&&<a className="block underline" href="/holiday">{t("View holiday menu","查看節日餐牌")}</a>}
+ {reservation.holiday&&holidayPromotion&&<a className="block underline" href="/holiday">{t("View holiday menu","查看節日餐牌")}</a>}
  {!reservation.holiday&&reservation.canChange&&!editing&&<button disabled={busy} className="min-h-12 w-full rounded-md border" onClick={()=>{setDate(reservation.reservationDate);setSize(reservation.partySize);setTime(reservation.reservationTime);setNotes(reservation.specialRequests||"");setChecked(false);setSlots([]);setEditing(true)}}>{t("Modify reservation","更改訂座")}</button>}
  {editing&&!reservation.holiday&&reservation.canChange&&<fieldset disabled={busy} className="space-y-4 border-t pt-4">
  {reservation.canReschedule&&<>

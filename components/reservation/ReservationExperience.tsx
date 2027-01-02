@@ -2,6 +2,8 @@
 
 
 import HolidayPromotion from "@/components/HolidayPromotion"
+import { HOLIDAY_CAMPAIGN, isHolidayDate } from "@/lib/holiday-campaign"
+import { useHolidayPromotion } from "@/lib/use-holiday-promotion"
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import Link from "next/link"
 import DatePicker from "@/components/reservation/DatePicker"
@@ -38,8 +40,10 @@ export default function ReservationExperience() {
   const [manageUrl, setManageUrl] = useState("")
   const [reservationStatus, setReservationStatus] = useState<"pending" | "confirmed" | "">("")
 
-  const holidayDate = ["2026-12-24","2026-12-25","2026-12-31","2027-01-01"].includes(reservationDate)
-  const holidayDinner = holidayDate && reservationTime >= "17:30"
+  const holidayDate = isHolidayDate(reservationDate)
+  const holidayPromotion = useHolidayPromotion()
+  const holidayBookingActive = holidayDate && holidayPromotion
+  const holidayDinner = holidayBookingActive && reservationTime >= HOLIDAY_CAMPAIGN.dinnerStartsAt
   const [holidayError,setHolidayError] = useState("")
   const largeParty = Number(partySize) >= 7
   const serviceDown = Boolean(slotsError)
@@ -48,9 +52,9 @@ export default function ReservationExperience() {
     () =>
       slots.filter(
         (slot) =>
-          slot.available && (!holidayDate || slot.time < "17:30" || ["18:00","19:30","20:30"].includes(slot.time)) && !isSlotInPast(reservationDate, slot.time) && !isSlotTooSoon(reservationDate, slot.time),
+          slot.available && (!holidayDate || slot.time < HOLIDAY_CAMPAIGN.dinnerStartsAt || (holidayBookingActive && ["18:00","19:30","20:30"].includes(slot.time))) && !isSlotInPast(reservationDate, slot.time) && !isSlotTooSoon(reservationDate, slot.time),
       ),
-    [slots, reservationDate, holidayDate],
+    [slots, reservationDate, holidayDate, holidayBookingActive],
   )
 
   useEffect(() => {
@@ -72,7 +76,9 @@ export default function ReservationExperience() {
         }
         let nextSlots: SlotOption[] = data.slots || []
         if (holidayDate) {
-          nextSlots = nextSlots.filter(slot=>slot.time < "17:30")
+          nextSlots = nextSlots.filter(slot => slot.time < HOLIDAY_CAMPAIGN.dinnerStartsAt)
+        }
+        if (holidayBookingActive) {
           try {
             const holidayResponse = await fetch(`/api/holiday?${params}`, {signal:controller.signal})
             const holidayData = await holidayResponse.json()
@@ -101,7 +107,7 @@ export default function ReservationExperience() {
 
     void loadSlots()
     return () => controller.abort()
-  }, [reservationDate, partySize, holidayDate])
+  }, [reservationDate, partySize, holidayDate, holidayBookingActive])
 
   const onGuestChange = (field: "name" | "email" | "phone" | "message", value: string) => {
     if (field === "name") setName(value)
@@ -278,7 +284,7 @@ export default function ReservationExperience() {
                   }}
                 />
               </div>
-              {holidayDate && <div className="mt-5 rounded border border-[#9A7420]/40 bg-white p-4 text-sm"><strong>Christmas &amp; New Year dinner · 聖誕及新年晚餐</strong><p className="mt-2">Dinner seatings: 6:00 PM, 7:30 PM and 8:30 PM. Holiday menu only; all dinner requests require staff approval. Book online by the day before your visit.</p><Link href="/holiday" className="mt-2 inline-block underline">View holiday menu</Link><Link href="/holiday/reservation" className="ml-4 inline-block underline">Holiday dinner booking</Link>{holidayError && <p role="alert" className="mt-2 text-red-800">{holidayError}</p>}</div>}
+              {holidayBookingActive && <div className="mt-5 rounded border border-[#9A7420]/40 bg-white p-4 text-sm"><strong>Christmas &amp; New Year dinner · 聖誕及新年晚餐</strong><p className="mt-2">Dinner seatings: 6:00 PM, 7:30 PM and 8:30 PM. Holiday menu only; all dinner requests require staff approval. Book online by the day before your visit.</p><Link href="/holiday" className="mt-2 inline-block underline">View holiday menu</Link><Link href="/holiday/reservation" className="ml-4 inline-block underline">Holiday dinner booking</Link>{holidayError && <p role="alert" className="mt-2 text-red-800">{holidayError}</p>}</div>}
               <div className="mt-6">
                 <p className="mb-3 text-sm text-[#302117]/70">Time</p>
                 <TimeSlotSelector
